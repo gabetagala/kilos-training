@@ -39,7 +39,11 @@ describe('the short lift day', () => {
     for (const base of DENSITY40_SESSIONS) {
       const s = applyShort(base);
       const anchor = blocksOf(s).find((b) => b.anchor);
-      expect(anchor.rounds).toBe((anchor.warmupRounds || 0) + SHORT.anchorSets);
+      // two hard sets — or four cluster minutes, two sets' worth (Monday's
+      // pull-up EMOM, 2026-11-16)
+      expect(anchor.rounds).toBe(
+        (anchor.warmupRounds || 0) + SHORT.anchorSets * (anchor.cluster ? 2 : 1),
+      );
       const pieces = blocksOf(s).filter((b) => b?.isPiece);
       expect(pieces.length).toBeGreaterThan(0);
       for (const p of pieces) {
@@ -647,11 +651,13 @@ describe('the tired day', () => {
         }
       }
       // round 5: the anchor drops ONE working set (never below its build
-      // rounds + 2) — still more than the short day's two
+      // rounds + 2) — still more than the short day's two. A cluster drops
+      // two minutes, one set's worth (2026-11-16)
       const anchor = blocksOf(tired).find((b) => b.anchor);
       const full = blocksOf(base).find((b) => b.anchor);
+      const drop = full.cluster ? 2 : 1;
       expect(anchor.rounds, base.id).toBe(
-        Math.max((full.warmupRounds || 0) + 2, full.rounds - 1),
+        Math.max((full.warmupRounds || 0) + 2 * drop, full.rounds - drop),
       );
       expect(anchor.warmupRounds, base.id).toBe(full.warmupRounds);
     }
@@ -664,8 +670,9 @@ describe('the tired day', () => {
     for (const st of mon.filter((x) => x.exId === 'lat-pulldown' && x.kind === 'work')) {
       expect(st.meta).toMatch(/^2–3 LEFT · ROUND \d OF 2/);
     }
-    // the pull-up anchor runs three of its four sets, each with its pair
-    expect(mon.filter((st) => st.exId === 'pull-up-bw' && st.anchor && st.countsAsSet)).toHaveLength(3);
+    // the pull-up EMOM runs six of its eight minutes, laterals on the even
+    // ones — three sets
+    expect(mon.filter((st) => st.exId === 'pull-up-bw' && st.anchor && st.countsAsSet)).toHaveLength(6);
     expect(mon.filter((st) => st.pair)).toHaveLength(3);
     // it is genuinely lighter
     expect(estimateSessionMins(applyTired(getProgramSession('d40-a1')))).toBeLessThan(
@@ -926,7 +933,7 @@ describe('applyNoFolds', () => {
       expect(q.some((st) => st.exId === 'rdl'), `v${v}`).toBe(false);
       expect(q.filter((st) => st.exId === 'glute-bridge' && st.countsAsSet), `v${v}`).toHaveLength(3);
       // the anchor and Wings are as written
-      expect(q.filter((st) => st.exId === 'pull-up-bw' && st.anchor && st.countsAsSet)).toHaveLength(4);
+      expect(q.filter((st) => st.exId === 'pull-up-bw' && st.anchor && st.countsAsSet)).toHaveLength(8);
       expect(q.filter((st) => st.exId === 'chest-supported-row' && st.countsAsSet)).toHaveLength(3);
     }
   });

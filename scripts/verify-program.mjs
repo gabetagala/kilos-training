@@ -429,6 +429,19 @@ const ANCHOR_IDS = new Set(
     // lift at 120s forever after one tap.
     const m0 = b.members?.[0] || {};
     for (const cand of [m0, ...(m0.alts || [])]) {
+      // A CLUSTER (2026-11-16, Monday's pull-up EMOM) has no heavy set for
+      // IRON RULE 2 to protect: a few reps far from failure, then the rest
+      // of the minute. Its rule instead — never a spine-loaded lift, and at
+      // least 40 s of every minute left as rest at its top rung (3 s a rep).
+      if (b.cluster) {
+        const top = m0.ladderCap ?? (parseInt(cand.reps, 10) || 0);
+        const reps = cand === m0 ? top : parseInt(cand.reps, 10) || 0;
+        if (SPINE_LOADED.includes(cand.ex)) bad.push(`${s.id} cluster on ${cand.ex}`);
+        if ((b.intervalSecs ?? 0) - reps * 3 < 40) {
+          bad.push(`${s.id} ${cand.ex} cluster of ${reps} leaves <40s`);
+        }
+        continue;
+      }
       // 2:30 for spine-loaded lifts (2026-10-10, coach QA — 3:00 cost minutes
       // the day didn't have): a set of ≤30 s still leaves IRON RULE 2's 2:00
       const floor = SPINE_LOADED.includes(cand.ex) ? 150 : 120;
@@ -921,7 +934,10 @@ const CABLE_SETUP = {
         if (AXIAL.has(lift)) bad.push(`${sess.id} pair on ${lift}`);
         if (SPINE_LOADED.includes(v.pair.ex) || EXPLOSIVE.includes(v.pair.ex))
           bad.push(`${sess.id} ${v.pair.ex} loads the spine`);
-        if (rest < 40) bad.push(`${sess.id} ${v.pair.ex} leaves ${rest}s`);
+        // a cluster's next minute is a mini-set, not a heavy one: the pair
+        // only has to leave a real changeover back to the bar (2026-11-16)
+        const need = v.cluster ? 8 : 40;
+        if (rest < need) bad.push(`${sess.id} ${v.pair.ex} leaves ${rest}s`);
       }
     }
   }
@@ -1185,6 +1201,8 @@ const setCredit = (q) => {
     // a scored finisher is the engine, not a growth set (round-3 coach QA):
     // Saturday's step-ups and the Tabata squats used to fill the quad target
     if (st.conditioning) return 0;
+    // a cluster minute (Monday's pull-up EMOM, 2026-11-16) is half a set
+    if (st.credit != null) return st.credit;
     if (String(st.pieceFormat || '').startsWith('TABATA')) return 0.5;
     if (st.bail) {
       const n = (ladderSeen.get(st.piece) || 0) + 1;

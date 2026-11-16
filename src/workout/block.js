@@ -632,7 +632,9 @@ export function applyRamp(session, ramp) {
     if (!b) return b;
     if (b.anchor) {
       const warm = b.warmupRounds || 0;
-      const sets = Math.max(1, b.rounds - warm - r.anchorDrop);
+      // a cluster's minute is half a set: it drops two where a set drops one
+      const drop = r.anchorDrop * (b.cluster ? 2 : 1);
+      const sets = Math.max(1, b.rounds - warm - drop);
       return { ...b, rounds: warm + sets };
     }
     if (b.isPiece) {
@@ -753,7 +755,9 @@ export function applyShort(session) {
   const shape = (b) => {
     if (!b) return b;
     if (b.anchor) {
-      return { ...b, rounds: (b.warmupRounds || 0) + SHORT.anchorSets };
+      // two hard sets — or, for a cluster, four minutes (two sets' worth)
+      const keep = SHORT.anchorSets * (b.cluster ? 2 : 1);
+      return { ...b, rounds: (b.warmupRounds || 0) + keep };
     }
     if (b.isPiece) {
       const { formats, formatLabel, formatOffset, roundRestSecs, ...rest } = b;
@@ -968,7 +972,9 @@ export function applyTired(session) {
     // kept every axial set and cut the accessories — the wrong way round)
     if (b?.anchor) {
       const warm = b.warmupRounds || 0;
-      return { ...b, rounds: Math.max(warm + 2, b.rounds - 1) };
+      // a cluster drops two minutes — one set's worth (2026-11-16)
+      const drop = b.cluster ? 2 : 1;
+      return { ...b, rounds: Math.max(warm + 2 * drop, b.rounds - drop) };
     }
     if (!b?.isPiece || b.warmup) return b;
     return {

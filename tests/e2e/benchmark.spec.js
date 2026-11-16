@@ -171,21 +171,24 @@ test('a lift day is a warm-up, the anchor, named supersets — and the hinge ram
   expect(txt).toContain('warm-up ramp');
   expect(txt).toContain('Hinge & Calf');
   expect(txt).toContain('DB Calf Raise');
-  // the pull anchor is bodyweight, so it has nothing to build up to
-  expect(txt).toContain('E2M');
+  // the pull anchor is bodyweight, so it has nothing to build up to — an
+  // EMOM 8 of clusters since 2026-11-16
+  expect(txt).toContain('EMOM 8');
   expect(txt).not.toContain('to build');
   // week 1 is plain: no heavy, no rep-out, nothing for time, no Prime
   expect(txt).not.toMatch(/HEAVY|LAST SET MAX|for time|Prime/);
 });
 
 test('the anchor stays fixed as the weeks advance — only its reps and the delivery move', async ({ page }) => {
-  // week 4: the same pull-up anchor, one rep up the ladder (5,5,6,6…), and
-  // Hinge & Calf on its staggered HEAVY week — same exercises, same sets.
-  // Four working pull-up sets (the three-set cap, 2026-11-10 — pull-ups keep
-  // a fourth), the laterals riding their rest, and Wings at three rounds.
+  // week 4: the same pull-up anchor, and Hinge & Calf on its staggered
+  // HEAVY week — same exercises, same sets. The pull-ups are an EMOM 8 of
+  // threes (2026-11-16; the rung climbs only from his logs, never the
+  // calendar), the laterals on the even minutes, and Wings at three rounds.
   const wk4 = await a1Overview(page, 4);
   console.log('A1 wk4:', wk4?.slice(-200));
-  expect(wk4).toMatch(/E2M 8 · 4 rounds\s*Strict Pull-Up\s*6\s*\+ DB Lateral Raise\s*12 in the rest/);
+  expect(wk4).toMatch(
+    /EMOM 8 · 8 rounds\s*Strict Pull-Up\s*3\s*\+ DB Lateral Raise\s*12 every other minute/,
+  );
   expect(wk4).toContain('Hinge & Calf HEAVY · 3 rounds');
   expect(wk4).toContain('Romanian Deadlift 8'); // the hinge never goes heavy
   expect(wk4).toContain('Wings SETS · 3 rounds'); // the three-set cap

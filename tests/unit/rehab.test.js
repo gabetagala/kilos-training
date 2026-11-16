@@ -1181,11 +1181,12 @@ describe('the cable leg curl', () => {
     ]);
     for (const [, , m] of curls) expect(m.ladderCap).toBeUndefined();
     expect(JSON.stringify(DENSITY40_SESSIONS)).not.toContain('slider-leg-curl');
-    // the pull-up anchor keeps its ladder cap
+    // the pull-up anchor keeps a ladder cap — 5 a minute since it became a
+    // cluster EMOM (2026-11-16)
     const pull = getProgramSession('d40-a1')
       .blocks.flatMap((b) => b.rotate || [b])
       .find((b) => b?.anchor).members[0];
-    expect(pull.ladderCap).toBe(10);
+    expect(pull.ladderCap).toBe(5);
   });
 
   it('is a cable move, paced, reps-first, credited to hamstrings', () => {
@@ -1251,7 +1252,8 @@ describe('Density 40 program', () => {
       );
 
     const pull = anchorOf('d40-a1').filter((s) => !s.pair);
-    expect(pull).toHaveLength(4); // four working rounds, no build (2026-11-10; was five)
+    // an EMOM 8 of clusters, no build (2026-11-16; four E2M sets before)
+    expect(pull).toHaveLength(8);
     expect(pull.some((s) => s.phase === 'RAMP')).toBe(false);
     expect(pull.every((s) => s.exId === 'pull-up-bw')).toBe(true);
     // progression on a bodyweight anchor is REPS, never a weight PR
@@ -1287,8 +1289,9 @@ describe('Density 40 program', () => {
       'SET 2 OF 3',
       'SET 3 OF 3',
     ]);
+    // a cluster counts MINUTES — each one is a mini-set, not a hard set
     expect(anchorOf('d40-a1').filter((s) => !s.pair).map((s) => s.meta)).toEqual(
-      [1, 2, 3, 4].map((n) => `SET ${n} OF 4`),
+      [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `MIN ${n} OF 8`),
     );
   });
 
@@ -1296,28 +1299,39 @@ describe('Density 40 program', () => {
   // WORKING interval of Monday's and Friday's anchor — set, pair, rest — on
   // the same clock. The anchor step shrinks to `pair.at`, the pair takes the
   // rest of the interval; never on a build round, never an anchor itself.
-  it('the anchor pair rides each working interval on the same clock', () => {
-    for (const [id, interval, at, working, build] of [
-      ['d40-a1', 120, 40, 4, 0],
-      ['d40-c1', 150, 50, 3, 1],
+  // Friday's press pairs every working interval; Monday's pull-up EMOM
+  // (2026-11-16) pairs every OTHER minute — four lateral sets in eight
+  it('the anchor pair rides its working intervals on the same clock', () => {
+    for (const [id, interval, at, working, build, every] of [
+      ['d40-a1', 60, 15, 8, 0, 2],
+      ['d40-c1', 150, 50, 3, 1, 1],
     ]) {
       const q = buildStepQueue(getProgramSession(id));
       const a = q.filter((s) => s.piece === 'The Anchor');
-      expect(a, id).toHaveLength(build + working * 2);
+      const nPairs = working / every;
+      expect(a, id).toHaveLength(build + working + nPairs);
       const pairs = a.filter((s) => s.pair);
-      expect(pairs, id).toHaveLength(working);
+      expect(pairs, id).toHaveLength(nPairs);
+      let n = 0;
       a.forEach((s, i) => {
         if (s.phase === 'RAMP') {
           // the build round keeps its full interval and has no pair after it
           expect(s.secs, id).toBe(interval);
           expect(a[i + 1]?.pair, id).toBeFalsy();
         } else if (!s.pair) {
-          // a working set is followed straight by its pair; together they
-          // fill exactly one interval
+          n += 1;
           const p = a[i + 1];
-          expect(p?.pair, `${id} set ${i}`).toBe(true);
-          expect(s.secs, id).toBe(at);
-          expect(s.secs + p.secs, id).toBe(interval);
+          if (n % every === 0) {
+            // a paired set is followed straight by its pair; together they
+            // fill exactly one interval
+            expect(p?.pair, `${id} set ${i}`).toBe(true);
+            expect(s.secs, id).toBe(at);
+            expect(s.secs + p.secs, id).toBe(interval);
+          } else {
+            // an unpaired minute keeps the whole interval
+            expect(p?.pair, `${id} set ${i}`).toBeFalsy();
+            expect(s.secs, id).toBe(interval);
+          }
         }
       });
       for (const [r, p] of pairs.entries()) {
@@ -1333,7 +1347,9 @@ describe('Density 40 program', () => {
           logWeight: true,
           secs: interval - at,
         });
-        expect(p.meta, id).toBe(`PAIR · ROUND ${build + r + 1} OF ${build + working}`);
+        expect(p.meta, id).toBe(
+          `PAIR · ROUND ${build + (r + 1) * every} OF ${build + working}`,
+        );
         // never an anchor itself: no RIR prompt, no load gate
         expect(p.anchor, id).toBeFalsy();
         // a loaded DB move gets the rep counter
@@ -1721,7 +1737,7 @@ describe('exercise swaps (sanctioned alternates)', () => {
   it('unswapped queue is unchanged and carries swap metadata', () => {
     const q = buildStepQueue(d40a);
     const lift = q.filter((s) => s.exId === 'pull-up-bw' && s.countsAsSet);
-    expect(lift).toHaveLength(4); // four working sets (2026-11-10; was five)
+    expect(lift).toHaveLength(8); // eight cluster minutes (2026-11-16)
     expect(lift[0].baseEx).toBe('pull-up-bw');
     expect(lift[0].altSpecs.map((a) => a.ex)).toEqual([
       'pull-up-bw',
@@ -1735,10 +1751,11 @@ describe('exercise swaps (sanctioned alternates)', () => {
     const lift = q.filter(
       (s) => s.exId === 'lat-pulldown' && s.piece === 'The Anchor',
     );
-    expect(lift).toHaveLength(4);
+    expect(lift).toHaveLength(8);
     expect(lift[0].logReps).toBeUndefined(); // a loaded slot logs kilos again
-    // the alt carries its OWN prescription — a pulldown is not a pull-up
-    expect(lift[0].reps).toBe('8');
+    // the alt carries its OWN prescription — a pulldown cluster is five a
+    // minute on a moderate stack, not a pull-up's three
+    expect(lift[0].reps).toBe('5');
     // queue shape is swap-independent (the player relies on this)
     expect(q).toHaveLength(buildStepQueue(d40a).length);
   });
@@ -1830,14 +1847,15 @@ describe('exercise swaps (sanctioned alternates)', () => {
   it('sessionOverview reflects the chosen variants', () => {
     const rows = sessionOverview(d40a, { 'pull-up-bw': 'lat-pulldown' });
     const anchorRow = rows.find((r) => r.title === 'The Anchor');
-    // the pull anchor is a two-minute lift — swapping the movement does not
-    // change the slot's clock (four working rounds since 2026-11-10) — and
-    // the block-level pair survives the swap
-    expect(anchorRow.detail).toBe('E2M 8 · 4 rounds');
+    // the pull anchor is an EMOM 8 (2026-11-16) — swapping the movement
+    // does not change the slot's clock — and the block-level pair survives
+    // the swap, on the even minutes
+    expect(anchorRow.detail).toBe('EMOM 8 · 8 rounds');
     expect(anchorRow.members.map((m) => m.name)).toEqual([
       'Lat Pulldown',
       '+ DB Lateral Raise',
     ]);
+    expect(anchorRow.members[1].detail).toBe('12 every other minute');
   });
 });
 

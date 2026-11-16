@@ -95,10 +95,11 @@ test('a ramp lift day: anchor one set down, piece at two rounds, and a refresh r
   await expect(page.locator('#rehab-player')).toHaveClass(/open/);
   // skip through the anchor into the piece — and stop there: the ramp day
   // is short enough that skipping blindly runs off the end of it
-  // Round 3 order: warm-up → pull-up anchor (4 sets since 2026-11-10, a
-  // lateral-raise pair in each rest → THREE in ramp 1: one set short) → RDL
-  // ramp → Hinge & Calf (3 rounds → ONE in ramp 1) → Wings (3 rounds → ONE in
-  // ramp 1: ramp 1 is two rounds short)
+  // Round 3 order: warm-up → pull-up anchor (an EMOM 8 of clusters since
+  // 2026-11-16, laterals on the even minutes → SIX minutes in ramp 1: one
+  // set's worth short, three lateral sets) → RDL ramp → Hinge & Calf (3
+  // rounds → ONE in ramp 1) → Wings (3 rounds → ONE in ramp 1: ramp 1 is
+  // two rounds short)
   const metas = [];
   for (let i = 0; i < 60; i++) {
     const head = (await page.locator('#rp-session-name').textContent()) || '';
@@ -111,8 +112,9 @@ test('a ramp lift day: anchor one set down, piece at two rounds, and a refresh r
   await expect(page.locator('#rp-session-name')).toContainText('WINGS');
   const all = metas.join(' | ');
   console.log('RAMP METAS:', all.slice(0, 600));
-  expect(all).toContain('SET 1 OF 3'); // pull-ups: 3 sets, not 4
-  expect(all).toContain('PAIR · ROUND 3 OF 3'); // the pair rides every one
+  expect(all).toContain('MIN 1 OF 6'); // pull-ups: 6 minutes, not 8
+  expect(all).not.toContain('MIN 7 OF');
+  expect(all).toContain('PAIR · ROUND 6 OF 6'); // the pair on the even minutes
   expect(all).not.toContain('OF 5');
   // Hinge & Calf ramps from three rounds to one — and the RDL keeps its own
   // effort target on the way
