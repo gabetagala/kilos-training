@@ -492,8 +492,9 @@ export function createStepEngine(exercises = {}) {
                   ? `MIN ${minute} · ${ladderReps} REPS`
                   : block.anchor
                     ? // the heavy lift counts its WORKING sets (round-6 app
-                      // QA: "ROUND 2 OF 5" after one build round read wrong)
-                      `SET ${round - (block.warmupRounds || 0)} OF ${block.rounds - (block.warmupRounds || 0)}`
+                      // QA: "ROUND 2 OF 5" after one build round read wrong);
+                      // a cluster counts minutes — each one is a mini-set
+                      `${block.cluster ? 'MIN' : 'SET'} ${round - (block.warmupRounds || 0)} OF ${block.rounds - (block.warmupRounds || 0)}`
                     : `MIN ${minute} OF ${total} · ROUND ${round} OF ${block.rounds}`,
               reps: warm ? r.warmupReps || 'build' : (ladderReps ?? r.reps),
               // timed members (carries) work part of the interval, not all of it
@@ -506,6 +507,9 @@ export function createStepEngine(exercises = {}) {
                   ? r.lastRoundNote || r.note
                   : r.note,
               countsAsSet: warm ? false : r.countsAsSet !== false,
+              // a cluster minute is half a hard set (2026-11-16): small sets
+              // far from failure — the volume audit credits it that way
+              ...(block.cluster && !warm ? { cluster: true, credit: 0.5 } : {}),
               ...(warm ? {} : guideFor(r.ex, ladderReps ?? r.reps)),
               ...swapMeta(m),
               ...(warm ? {} : repLogged(r.ex)),
@@ -518,7 +522,12 @@ export function createStepEngine(exercises = {}) {
           // `pair.at` seconds and the pair takes the rest of the interval.
           // Never on a build round, never an anchor itself (no RIR, no gate).
           const warmRound = round <= (block.warmupRounds || 0);
-          if (block.pair && !warmRound) {
+          // `every`: a cluster's pair rides every Nth minute, not each one
+          // (2026-11-16: Monday's laterals on the even minutes — four sets)
+          const pairDue =
+            !block.pair?.every ||
+            (round - (block.warmupRounds || 0)) % block.pair.every === 0;
+          if (block.pair && !warmRound && pairDue) {
             const pr = block.pair;
             const lead = steps[steps.length - 1];
             const at = Math.min(pr.at ?? 45, interval - 30);
@@ -826,7 +835,9 @@ export function createStepEngine(exercises = {}) {
           ? [
               {
                 name: `+ ${name(block.pair.ex)}`,
-                detail: `${block.pair.reps} in the rest`,
+                detail: block.pair.every
+                  ? `${block.pair.reps} every ${block.pair.every === 2 ? 'other' : `${block.pair.every}th`} minute`
+                  : `${block.pair.reps} in the rest`,
               },
             ]
           : [];

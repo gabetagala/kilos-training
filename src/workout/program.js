@@ -745,22 +745,31 @@ export const POWER_BLOCKS = [
 // THREE WORKING SETS, EVERY ANCHOR (2026-11-10, his call: "the most I can do
 // is 3 sets, 4 if we really need — after that my body just gives out"). The
 // fourth and fifth sets were costing more than they bought.
+//
+// …OR A CLUSTER EMOM (2026-11-16): `cluster` runs the lift as small sets on
+// a one-minute clock, never near failure. Each minute is half a hard set —
+// the volume audit credits it 0.5 — and every dose that trims the anchor
+// (ramp, short, tired) trims two minutes where it would trim one set.
 const ANCHOR = (
   specs,
-  { warmupRounds = 1, intervalSecs = 180, sets = 3 } = {},
+  { warmupRounds = 1, intervalSecs = 180, sets = 3, cluster = false } = {},
 ) => ({
   rotate: specs.map(({ alts, intervalSecs: own, pair, ...m }) => {
     const iv = own ?? intervalSecs;
     return {
       mode: 'emom',
       name: 'The Anchor',
-      // "E2:30" for a two-and-a-half-minute clock — "E2.5M" read like a typo
+      // "E2:30" for a two-and-a-half-minute clock — "E2.5M" read like a typo;
+      // a one-minute clock is just an EMOM
       formatLabel:
-        iv % 60
-          ? `E${Math.floor(iv / 60)}:${String(iv % 60).padStart(2, '0')}`
-          : `E${iv / 60}M`,
+        iv === 60
+          ? 'EMOM'
+          : iv % 60
+            ? `E${Math.floor(iv / 60)}:${String(iv % 60).padStart(2, '0')}`
+            : `E${iv / 60}M`,
       intervalSecs: iv,
       anchor: true,
+      ...(cluster ? { cluster: true } : {}),
       warmupRounds,
       rounds: warmupRounds + sets,
       // loading the bar / setting the bench before the first set
@@ -809,7 +818,8 @@ const HINGE_RAMP = {
 // REWORKED 2026-10-10 after two independent reviews (S&C coach + spine
 // physio). The shape:
 //
-//   Mon  warm-up → pull-up anchor → (RDL ramp) Hinge & Calf → Wings
+//   Mon  warm-up → pull-up anchor (an EMOM 8 since 2026-11-16) → (RDL ramp)
+//        Hinge & Calf → Wings
 //   Wed  warm-up → Power (DB hang power clean + push press) → front squat
 //        anchor → Split Squat & Curl → metcon
 //   Fri  warm-up → Jumps (broad jump + skater bound) → incline press anchor →
@@ -1121,57 +1131,49 @@ export const DENSITY40_SESSIONS = [
     name: 'Full Body I',
     freq: 'Mon · pull anchor',
     blurb:
-      'Pull day. Strict pull-ups on a two-minute clock, the week’s one heavy hinge with calf raises while you’re fresh, then lats and delts on real rest.',
+      'Pull day. Strict pull-ups as an EMOM, three crisp reps a minute with laterals on the even minutes, the week’s one heavy hinge with calf raises while you’re fresh, then lats and delts on real rest.',
     blocks: [
       // a different warm-up each week, same job (round 3, his ask)
       { rotate: MON_WARMUPS },
+      // PULL-UPS AS AN EMOM (2026-11-16, his call: "for every workout I can
+      // only really do 3 sets max, unless it's a pure EMOM, so it's fine").
+      // What wrecks him is sets taken near failure, not the number of sets:
+      // the same reps in small sets, far from failure, recover far faster
+      // (Morán-Navarro 2017: 6×5 vs 3×10 at the same load, a day or two
+      // quicker). This was the one lift over his three-set cap — four sets of
+      // 5–8 on E2M — and it is bodyweight, no setup, spine stacked: the lift
+      // clusters suit best. Same eight minutes, 24–40 reps against the old
+      // 20–32, and no minute ever near failure.
       ANCHOR(
         [
           {
             ex: 'pull-up-bw',
-            reps: '5',
-            intervalSecs: 120, // bodyweight and decompressive — 90s rest is plenty
-            // the ladder: a rep every two weeks, then an earned pack from week 9
-            weekReps: [
-              '5',
-              '5',
-              '6',
-              '6',
-              '7',
-              '7',
-              '8',
-              '8',
-              '5',
-              '6',
-              '7',
-              '8',
-            ],
-            // the pack is EARNED (round-3 coach QA): only if every 8 was
-            // owned in week 8 — and its kilos are logged after the session
-            weekNotes: {
-              9: 'Owned every 8 in week 8? Pack on, 2.5 kg, back to 5. If not, bodyweight — chase 8s.',
-              10: 'Pack on if you earned it — or bodyweight, chasing 8s.',
-              11: 'Pack on if you earned it — or bodyweight, chasing 8s.',
-              12: 'Pack on if you earned it — or bodyweight, chasing 8s.',
-            },
-            note: 'Strict, dead-hang, zero swing. Stop two short of failure and log every rep you did — next week asks for one more.',
-            // 10, not 12: twelve strict reps would outrun the 40 s before the
-            // laterals start (round-6 coach QA) — past 10 the pack takes over
-            ladderCap: 10,
-            alts: [{ ex: 'lat-pulldown', reps: '8' }],
-            // the side delts ride the rest (round 3): set, laterals, breathe
+            reps: '3',
+            intervalSecs: 60,
+            // the rung is EARNED, a rep a minute at a time: every minute clean
+            // at 3 → 4 a minute; at 4 → 5. Past 5 the pack is the lever.
+            ladderCap: 5,
+            // the pack, from week 9, is earned too: one Monday with every
+            // minute at 5 — then 2.5 kg on and back to 3 a minute
+            pack: { from: 9, top: 5, restart: 3 },
+            note: 'Strict, dead-hang, zero swing. Three crisp reps, then rest the minute — never close to failure. A minute that falls short holds the rung.',
+            // a pulldown EMOM is a cluster too: a moderate stack, five a minute
+            alts: [{ ex: 'lat-pulldown', reps: '5' }],
+            // the side delts ride the EVEN minutes — four sets, as before
             pair: {
               ex: 'db-lateral-raise',
               reps: '12',
-              at: 40,
-              note: 'Right after the pull-ups. Strict, a beat at the top — then rest.',
+              // 15 s holds five strict reps; the laterals end ~0:45, leaving
+              // a real changeover back to the bar
+              at: 15,
+              every: 2,
+              note: 'Right after the pull-ups, every other minute. Strict, a beat at the top.',
             },
           },
         ],
-        // FOUR, the one anchor that gets the "4 if we really need" (2026-11-10,
-        // was five): pull-ups are the V-taper's lat work, and at three sets
-        // lats fell to 9 a week — under the triangle's floor
-        { warmupRounds: 0, sets: 4 },
+        // eight one-minute clusters count as four hard sets in the volume
+        // audit (lats hold 10 a week) — see `cluster` in ANCHOR
+        { warmupRounds: 0, sets: 8, cluster: true },
       ),
       // THE ONE HINGE DAY (2026-10-10, both final reviews): the RDL comes
       // before the shoulder work — fresh grip, fresh back — and it is the

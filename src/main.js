@@ -2609,44 +2609,62 @@ const phased = (s) => {
 // ring-dip rungs (`weekReps`) used to climb on the calendar whatever he
 // logged. Now the calendar only serves the first session; after that the
 // rung is one rep over the weakest set he logged last time on this day.
-// And the pack (week 9+) goes on only after a session where every pull-up
-// set hit 8 — until then it's bodyweight, chasing the 8s.
-const PACK_REPS = 8;
+// And Monday's pack (week 9+) goes on only after a Monday where every
+// pull-up minute hit the top rung — until then it's bodyweight, chasing it.
+//
+// MONDAY IS A CLUSTER EMOM since 2026-11-16: eight minutes of 3–5, so its
+// rung and its pack read MINUTES. A Monday with fewer than six minutes logged
+// (a short day, or a four-set Monday from before the EMOM) doesn't steer the
+// rung — a 7-rep set from the old format would have opened at 5 a minute.
 const LADDER_CAP = 12;
-function pullupPackEarned() {
+const CLUSTER_MIN_LOGS = 6;
+// Monday's pack rule, read off the program: the top rung and the minutes
+function pullupPackRule() {
+  const a = (getProgramSession('d40-a1')?.blocks || [])
+    .flatMap((b) => b.rotate || [b])
+    .find((b) => b?.anchor);
+  const m = a?.members?.[0];
+  if (!m?.pack) return null;
+  return { ...m.pack, minutes: a.rounds - (a.warmupRounds || 0) };
+}
+function pullupPackEarned(rule = pullupPackRule()) {
+  if (!rule) return false;
   return (get('workoutHistory') || []).some((h) => {
+    if (h.programId !== 'd40-a1') return false;
     const reps = h.exercises
       ?.find((e) => e.name === 'Strict Pull-Up')
       ?.logs?.filter((l) => !l.eased)
       .map((l) => parseInt(l.reps, 10));
-    return reps?.length >= 4 && reps.every((r) => r >= PACK_REPS);
+    return reps?.length >= rule.minutes && reps.every((r) => r >= rule.top);
   });
 }
 function earnedLadders(session, week) {
   if (!session?.blocks || !isProgramSession(session)) return session;
   const hist = get('workoutHistory') || [];
-  const lastOnThisDay = (name) => {
+  const lastOnThisDay = (name, minLogs = 1) => {
     for (let i = hist.length - 1; i >= 0; i--) {
       const h = hist[i];
       if (h.programId !== session.id) continue;
       const logs = h.exercises
         ?.find((e) => e.name === name)
         ?.logs?.filter((l) => !l.eased && parseInt(l.reps, 10) > 0);
-      if (logs?.length) return logs.map((l) => parseInt(l.reps, 10));
+      if (logs?.length >= minLogs) return logs.map((l) => parseInt(l.reps, 10));
     }
     return null;
   };
-  const gate = (m) => {
+  const gate = (m, b) => {
     if (!m?.weekReps && !m?.ladderCap) return m;
     const name = GUIDED_EXERCISES[m.ex]?.name;
-    const done = name && lastOnThisDay(name);
+    const done =
+      name && lastOnThisDay(name, b?.cluster ? CLUSTER_MIN_LOGS : 1);
     // the pack phase: Monday's anchor, week 9 on
-    if (m.weekNotes && week >= 9) {
+    if (m.pack && week >= m.pack.from) {
+      const { top, restart } = m.pack;
       if (pullupPackEarned()) {
-        // THE LADDER KEEPS CLIMBING WITH THE PACK ON (round-5 coach QA: the
-        // calendar's 5 after 5×10 bodyweight was a four-week deload). First
-        // pack day: his bodyweight weakest − 3 (5–8). After that: weakest + 1;
-        // every 8 owned → more weight, back to 6.
+        // THE LADDER KEEPS CLIMBING WITH THE PACK ON (round-5 coach QA: a
+        // calendar reset after a strong bodyweight run was a four-week
+        // deload). First pack day: back to the restart rung. After that:
+        // weakest + 1; every minute at the top → more weight, back down.
         const packDays = hist.filter(
           (h) => h.programId === session.id && h.pullupPackKg > 0,
         );
@@ -2657,35 +2675,32 @@ function earnedLadders(session, week) {
           .map((l) => parseInt(l.reps, 10))
           .filter((r) => r > 0);
         if (packReps?.length) {
-          if (packReps.every((r) => r >= PACK_REPS)) {
+          if (packReps.every((r) => r >= top)) {
             return {
               ...m,
-              reps: '6',
-              note: `Every 8 owned at ${last.pullupPackKg} kg — add 2.5 kg and drop to 6.`,
+              reps: String(restart),
+              note: `Every ${top} owned at ${last.pullupPackKg} kg — add 2.5 kg and drop to ${restart} a minute.`,
             };
           }
           return {
             ...m,
-            reps: String(Math.min(PACK_REPS, Math.min(...packReps) + 1)),
+            reps: String(Math.min(top, Math.min(...packReps) + 1)),
             note: `Pack on — ${last.pullupPackKg} kg, same as last time.`,
           };
         }
-        const start = done
-          ? Math.max(5, Math.min(PACK_REPS, Math.min(...done) - 3))
-          : 5;
         return {
           ...m,
-          reps: String(start),
+          reps: String(restart),
           note: 'Pack on — start at 2.5 kg. Log its kilos after the session.',
         };
       }
       const reps = done
-        ? String(Math.min(PACK_REPS, Math.min(...done) + 1))
-        : String(PACK_REPS);
+        ? String(Math.min(top, Math.min(...done) + 1))
+        : String(m.reps);
       return {
         ...m,
         reps,
-        note: 'No pack yet — bodyweight, chasing every 8. Own them all and it goes on.',
+        note: `No pack yet — bodyweight, chasing ${top} every minute. Own them all and it goes on.`,
       };
     }
     if (!done) return m;
@@ -2703,7 +2718,7 @@ function earnedLadders(session, week) {
   };
   const shape = (b) =>
     b?.members?.some((m) => m.weekReps || m.ladderCap)
-      ? { ...b, members: b.members.map(gate) }
+      ? { ...b, members: b.members.map((m) => gate(m, b)) }
       : b;
   return {
     ...session,
@@ -5213,10 +5228,12 @@ function rhFinish({ early = false } = {}) {
   // earn +2.5 kg next week. Asked once, after the day, only if the anchor ran.
   // Keyed by the LIFT that ran (round-3 physio QA): an amber Wednesday's
   // split squat at 3–4 left must never become the front squat's ≥2.
+  // a cluster anchor (Monday's pull-up EMOM) asks nothing: no minute goes
+  // near failure, and the rung reads the reps he logged
   const anchorStep = [...rhCounted]
     .map((i) => rhQueue[i])
     .find((st) => st?.anchor && st.phase !== 'RAMP');
-  if (isProgramSession(session) && anchorStep) {
+  if (isProgramSession(session) && anchorStep && !anchorStep.cluster) {
     const capturedRun = entry;
     setTimeout(
       () =>
@@ -5261,12 +5278,12 @@ function rhFinish({ early = false } = {}) {
     pushData();
   };
   // THE PULL-UP PACK (round-3 coach QA): from week 9 the pack is EARNED
-  // (every 8 owned in week 8) and its kilos are logged, so the chart reads
-  // body + pack instead of guessing. Asked only on a pull-up Monday, wk 9+.
+  // (every minute at the top rung) and its kilos are logged, so the chart
+  // reads body + pack instead of guessing. Asked only on a pull-up Monday.
   if (
     session.id === 'd40-a1' &&
     ran('pull-up-bw') &&
-    (blockNow().weekInBlock ?? 0) >= 9 &&
+    (blockNow().weekInBlock ?? 0) >= (pullupPackRule()?.from ?? 9) &&
     pullupPackEarned()
   ) {
     setTimeout(

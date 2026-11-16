@@ -1,5 +1,29 @@
 # BLOCK 01 — 12 weeks · "Armored V-Taper"
 
+> ⚠️ **2026-11-16 — Monday's pull-ups are an EMOM 8 of clusters.** His
+> observation: "for every workout I can only really do 3 sets max, unless
+> it's a pure EMOM, so it's fine." The cap is on **hard sets** (sets taken near
+> failure), not on sets. The same reps in small sets far from failure recover
+> much faster (Morán-Navarro 2017: 6×5 vs 3×10 at the same load, a day or two
+> quicker). The pull-up anchor was the one lift over his cap (4 × 5–8 on E2M),
+> and it suits clusters best: bodyweight, no setup, spine stacked. Now:
+> **3 strict reps at the top of every minute for 8 minutes**, laterals right
+> after the pull-ups on the even minutes (four sets, as before). The rung is
+> earned: every minute clean → 4 a minute → 5; from week 9 the pack goes on
+> after a Monday with every minute at 5, then back to 3 a minute. Same eight
+> minutes, 24–40 reps against the old 20–32. Each minute counts as **half a
+> set** in the volume audit (`credit: 0.5`), so lats hold at 10 a week; ramp,
+> short and tired days trim two minutes wherever they'd trim one set. No
+> reps-left question after it (nothing goes near failure). **Where it does not
+> fit:** the front squat, RDL and split squats (spine-loaded: IRON RULE 2's
+> rest floor, and more reps under load means more bracing for the DDD back);
+> the DB presses (picking DBs off the floor every minute); the isolation work
+> (cheap to recover, and it only works near failure). Wednesday's Power, Friday's
+> Jumps and Saturday's sprints were already built this way. **Friday's dips and
+> pull-ups would suit it too, but Friday is full** (up to 42.9 of 45 min), and the
+> calf raises can't move to Wednesday (that runs 48.5). They stay as three
+> hard sets for now.
+
 > ⚠️ **2026-11-10 — five days, three sets, two real rest days.** His call:
 > six training days plus a Sunday of holds was more than he could recover from
 > ("I cannot do almost every day"), Saturday had quietly stopped happening, and

@@ -112,8 +112,10 @@ function weekVolume(week) {
     for (const st of steps) {
       if (sessionId === 'daily' && REHAB_EXERCISES[st.exId]) continue;
       if (st.kind !== 'work' || !st.countsAsSet || st.phase === 'RAMP') continue;
+      // a cluster minute counts half a set (Monday's pull-up EMOM)
+      const c = st.credit ?? 1;
       for (const [m, f] of Object.entries(MAP[st.exId] || {})) {
-        tot[m] = (tot[m] || 0) + f;
+        tot[m] = (tot[m] || 0) + f * c;
       }
     }
   };

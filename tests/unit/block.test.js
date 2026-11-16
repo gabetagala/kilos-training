@@ -135,7 +135,9 @@ describe('phases', () => {
   // Monday's pull-ups at 4 (no build round) — the lats' one "if we really
   // need it".
   it('phases leave the anchor round-counts alone, in every variant', () => {
-    const SETS = { 'd40-a1': 4, 'd40-b1': 3, 'd40-c1': 3 };
+    // Monday's anchor is an EMOM 8 of pull-up clusters (2026-11-16), its
+    // laterals on the even minutes — four of them, as before
+    const SETS = { 'd40-a1': 8, 'd40-b1': 3, 'd40-c1': 3 };
     const PAIRS = { 'd40-a1': 4, 'd40-b1': 0, 'd40-c1': 3 };
     for (const [id, n] of Object.entries(SETS)) {
       for (const v of [0, 1, 2, 3]) {
@@ -463,7 +465,8 @@ describe('the effort target on every set', () => {
     for (const w of [1, 2, 3]) {
       const m = metas('d40-a1', w, 'db-lateral-raise');
       expect(m, `wk${w}`).toHaveLength(4);
-      m.forEach((x, i) => expect(x, `wk${w}`).toBe(`PAIR · ROUND ${i + 1} OF 4`));
+      // the even minutes of the pull-up EMOM (2026-11-16)
+      m.forEach((x, i) => expect(x, `wk${w}`).toBe(`PAIR · ROUND ${2 * (i + 1)} OF 8`));
     }
   });
   // round 4: HEAVY leads only on a member the week made heavier — the pinned
@@ -974,38 +977,38 @@ describe('weekly rep steps', () => {
       (s) => s.piece === 'The Anchor' && s.countsAsSet && !s.pair,
     );
 
-  it('steps Monday\'s pull-up anchor 5,5,6,6,7,7,8,8 then 5,6,7,8 with a pack', () => {
-    const reps = Array.from({ length: 12 }, (_, i) => anchorSets(i + 1)[0].reps);
-    expect(reps).toEqual(['5', '5', '6', '6', '7', '7', '8', '8', '5', '6', '7', '8']);
-    // every set of the week serves the same number — four of them, always
-    // (no build round for a bodyweight pull; five until the three-set cap on
-    // 2026-11-10, when pull-ups kept the one "4 if we really need")
+  // 2026-11-16: Monday's pull-ups became a CLUSTER EMOM — the calendar no
+  // longer steps them. The program serves 3 a minute every week; the rung
+  // (3 → 4 → 5) and the pack are earned from his logs in main.js.
+  it('serves Monday\'s pull-ups as an EMOM 8 of threes, each minute half a set', () => {
     for (let w = 1; w <= 12; w++) {
       const sets = anchorSets(w);
-      expect(sets, `wk${w}`).toHaveLength(4);
-      expect(new Set(sets.map((s) => s.reps)).size, `wk${w}`).toBe(1);
+      expect(sets, `wk${w}`).toHaveLength(8);
+      expect(sets.map((s) => s.reps), `wk${w}`).toEqual(Array(8).fill('3'));
+      expect(sets.map((s) => s.meta), `wk${w}`).toEqual(
+        Array.from({ length: 8 }, (_, i) => `MIN ${i + 1} OF 8`),
+      );
+      // eight minutes credit four hard sets — lats hold 10 a week
+      expect(sets.every((s) => s.cluster && s.credit === 0.5), `wk${w}`).toBe(true);
+      expect(sets[0].pieceFormat, `wk${w}`).toBe('EMOM 8');
     }
+    const pull = getProgramSession('d40-a1')
+      .blocks.flatMap((b) => b.rotate || [b])
+      .find((b) => b?.anchor).members[0];
+    expect(pull).toMatchObject({ ladderCap: 5, pack: { from: 9, top: 5, restart: 3 } });
+    expect(pull.weekReps).toBeUndefined();
   });
 
   // Round 3 (coach QA): the pack is EARNED — weeks 9–12 make it conditional
   // on owning every 8 in week 8, with bodyweight 8s as the honest fallback.
-  it('weeks 9–12 carry the conditional pack note; weeks 1–8 keep the strict cue', () => {
+  // the pack notes are written by the earned ladder in main.js now (they
+  // read his logs); the program's own cue is the cluster rule, every week
+  it('every week cues the cluster: crisp threes, never close to failure', () => {
     for (let w = 1; w <= 12; w++) {
       const note = anchorSets(w)[0].cueNote;
-      if (w === 9) {
-        expect(note, `wk${w}`).toMatch(/^Owned every 8 in week 8\? Pack on, 2\.5 kg/);
-        expect(note, `wk${w}`).toMatch(/If not, bodyweight/);
-      } else if (w >= 10) {
-        expect(note, `wk${w}`).toMatch(/Pack on if you earned it — or bodyweight/);
-      } else {
-        // round 5: the note asks for the honest log the earned ladder reads
-        expect(note, `wk${w}`).toMatch(
-          /^Strict, dead-hang, zero swing\. Stop two short of failure and log every rep/,
-        );
-      }
+      expect(note, `wk${w}`).toMatch(/^Strict, dead-hang, zero swing\. Three crisp reps/);
+      expect(note, `wk${w}`).toMatch(/never close to failure/);
     }
-    // week 9 is the reset — it SAYS the reps drop back to 5
-    expect(anchorSets(9)[0].cueNote).toMatch(/back to 5/);
   });
 
   it('steps Friday\'s ring dips by week, inside the superset, sets unchanged', () => {

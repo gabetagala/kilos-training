@@ -57,21 +57,24 @@ test('the preview redraws to the short day, and Start runs what is shown', async
   await page.locator('#sp-dose-short').click();
   await page.locator('#sp-start').click();
   await expect(page.locator('#rehab-player')).toHaveClass(/open/);
-  // the anchor is two sets in a short day, not four
+  // the anchor is two sets' worth in a short day: Monday's pull-up EMOM
+  // (2026-11-16) runs four minutes, not eight, laterals on the even two
   const metas = [];
   // the warm-up runs first (one round, it stays on a short day), so walk on
-  // until a ONE-trip piece shows up AFTER the two-set anchor
+  // until a ONE-trip piece shows up AFTER the four-minute anchor
   for (let i = 0; i < 30; i++) {
     const m = (await page.locator('#rp-meta').textContent()) || '';
     metas.push(m);
-    if (/ROUND 1 OF 1/.test(m) && metas.some((x) => /ROUND 1 OF 2/.test(x)))
+    if (/ROUND 1 OF 1/.test(m) && metas.some((x) => /MIN 4 OF 4/.test(x)))
       break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(60);
   }
   const all = metas.join(' | ');
   console.log('SHORT METAS:', all.slice(0, 300));
-  expect(all).toContain('ROUND 1 OF 2'); // anchor: two sets
+  expect(all).toContain('MIN 1 OF 4'); // anchor: four minutes
+  expect(all).toContain('PAIR · ROUND 4 OF 4'); // laterals on the even ones
+  expect(all).not.toContain('MIN 5 OF');
   expect(all).toContain('ROUND 1 OF 1'); // piece: one trip
   expect(errors).toEqual([]);
 

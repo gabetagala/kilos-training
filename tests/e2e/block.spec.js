@@ -60,20 +60,19 @@ test('week 6 is phase 2 and serves that week of the rotation', async ({ page }) 
 
 // The anchor round steps are RETIRED (2026-08-11, EMOM40) — the only phase
 // step left is Friday's pull-up reps. These prove phases leave anchors alone.
-// Round 3: a lateral raise in each rest. 2026-11-10 (the three-set cap):
-// Monday's pull-ups run FOUR working sets — the one anchor that keeps a fourth.
-test('phases leave the pull anchor at four working rounds', async ({ page }) => {
+// Round 3: a lateral raise in each rest. 2026-11-16: Monday's pull-ups are an
+// EMOM 8 of clusters, the laterals on the even minutes.
+test('phases leave the pull anchor at its eight cluster minutes', async ({ page }) => {
   await openProgram(page, { startWeeksAgo: 5 });
   await page.locator('[data-d40="d40-a1"]').click();
   await page.locator('#sp-start').click();
   await page.locator('#rp-overview-btn').click();
   const rows = (await page.locator('#rpo-list').textContent())?.replace(/\s+/g, ' ');
   console.log('WK6 a1 overview:', rows?.slice(0, 220));
-  // bodyweight pull-ups: two-minute clock, no build rounds — and the anchor
-  // round steps are retired (EMOM40): four working rounds in every phase,
-  // the pair listed under the lift
-  expect(rows).toContain('E2M 8 · 4 rounds');
-  expect(rows).toMatch(/Strict Pull-Up\s*\d+\s*\+ DB Lateral Raise\s*12 in the rest/);
+  // bodyweight pull-ups: a one-minute clock, no build rounds — eight
+  // minutes in every phase, the pair listed under the lift
+  expect(rows).toContain('EMOM 8 · 8 rounds');
+  expect(rows).toMatch(/Strict Pull-Up\s*\d+\s*\+ DB Lateral Raise\s*12 every other minute/);
   expect(rows).not.toContain('to build');
 });
 
@@ -383,9 +382,10 @@ test('the anchor pair: laterals in the pull-up rest, own target, reps done logge
     await page.waitForTimeout(60);
   }
   await expect(page.locator('#rp-exname')).toHaveText('DB Lateral Raise');
-  // the pair rides the anchor's piece, straight after its first set
+  // the pair rides the anchor's piece, straight after the second minute's
+  // pull-ups (the even minutes, 2026-11-16)
   await expect(page.locator('#rp-session-name')).toContainText('THE ANCHOR');
-  await expect(page.locator('#rp-meta')).toContainText('PAIR · ROUND 1 OF 4');
+  await expect(page.locator('#rp-meta')).toContainText('PAIR · ROUND 2 OF 8');
   // reps first: one more rep at the same weight, never a +2.5 on 10 kg
   await expect(page.locator('#rp-context')).toContainText('LAST 10×12');
   await expect(page.locator('#rp-context')).toContainText(/TARGET 10\s*(kg|lbs) × 13/);
@@ -405,9 +405,9 @@ test('the anchor pair: laterals in the pull-up rest, own target, reps done logge
       ),
     );
   await page.locator('#rp-skip').click();
-  // straight back to the next pull-up set
+  // straight back to the next pull-up minute
   await expect(page.locator('#rp-exname')).toHaveText('Strict Pull-Up');
-  await expect(page.locator('#rp-meta')).toContainText('SET 2 OF 4');
+  await expect(page.locator('#rp-meta')).toContainText('MIN 3 OF 8');
   await expect.poll(async () => (await latSets()).length).toBe(1);
   expect((await latSets())[0].reps).toBe(11);
 });
@@ -1301,10 +1301,12 @@ test('a week-plan chip opens the session preview, not the player', async ({ page
   await expect(page.locator('#sp-list')).not.toContainText('DB Push Press');
 });
 
-// THE PULL-UP PACK (round-3 coach QA; round 4: earned). From week 9 the pack
-// goes on only after a session where every pull-up set (4+) hit 8 — and only
-// then does a pull-up Monday ask what was in it, so the chart reads body +
-// pack instead of guessing. Never asked before week 9.
+// THE PULL-UP PACK (round-3 coach QA; round 4: earned). Monday's pull-ups are
+// an EMOM 8 of clusters since 2026-11-16: the rung climbs 3 → 4 → 5 a minute
+// from his logs, and from week 9 the pack goes on only after a Monday where
+// every minute hit 5 — and only then does a pull-up Monday ask what was in
+// it, so the chart reads body + pack instead of guessing. A cluster asks no
+// reps-left question. Never asked before week 9.
 const pullUpSession = (date, reps) => ({
   name: 'Density 40 · Full Body I', type: 'strength', programId: 'd40-a1', date,
   duration: '40 min', totalWeight: 0, sets: reps.length, newPRs: [],
@@ -1326,25 +1328,24 @@ async function openMonday(page, weeksAgo, pullReps) {
   await page.locator('[data-d40="d40-a1"]').click();
   await expect(page.locator('#session-preview')).toHaveClass(/open/);
 }
-async function finishAfterOnePullUpSet(page, { started = false } = {}) {
-  if (!started) await page.locator('#sp-start').click();
-  await expect(page.locator('#rehab-player')).toHaveClass(/open/);
+async function toFirstPullUpMinute(page) {
   for (let i = 0; i < 40; i++) {
     const name = (await page.locator('#rp-exname').textContent()) || '';
     const meta = (await page.locator('#rp-meta').textContent()) || '';
-    if (name === 'Strict Pull-Up' && /SET 1 OF 4/.test(meta)) break;
+    if (name === 'Strict Pull-Up' && /MIN 1 OF 8/.test(meta)) break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(60);
   }
-  await expect(page.locator('#rp-meta')).toContainText('SET 1 OF 4');
-  await page.locator('#rp-skip').click(); // logs the first pull-up set
+  await expect(page.locator('#rp-meta')).toContainText('MIN 1 OF 8');
+}
+async function finishAfterOnePullUpMinute(page, { started = false } = {}) {
+  if (!started) await page.locator('#sp-start').click();
+  await expect(page.locator('#rehab-player')).toHaveClass(/open/);
+  await toFirstPullUpMinute(page);
+  await page.locator('#rp-skip').click(); // logs the first pull-up minute
   await page.locator('#rp-overview-btn').click();
   await page.locator('#rpo-finish').click();
   await page.locator('#btn-rhfinish-yes').click();
-  // the anchor's reps-left question comes first — skip it
-  await expect(page.locator('#bm-score')).toHaveClass(/open/);
-  await expect(page.locator('#bm-score-title')).toHaveText('THE HEAVY LIFT — REPS LEFT');
-  await page.locator('#bm-score-skip').click();
 }
 const lastPack = (page) =>
   page.evaluate(
@@ -1353,25 +1354,21 @@ const lastPack = (page) =>
         (h) => h.programId === 'd40-a1',
       )?.pullupPackKg,
   );
+const EVERY_FIVE = Array(8).fill(5);
 
-test('week 9, pack earned: the anchor runs as written and the pack weight is logged', async ({
+test('week 9, pack earned: back to 3 a minute and the pack weight is logged', async ({
   page,
 }) => {
-  await openMonday(page, 8, [8, 8, 8, 8, 8]); // every set at 8 — earned
-  // the first pack day (round 6): the bodyweight weakest − 3, never under 5
-  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×5/);
+  await openMonday(page, 8, EVERY_FIVE); // every minute at 5 — earned
+  // the first pack day restarts the rung at 3 a minute
+  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×3/);
   await page.locator('#sp-start').click();
-  for (let i = 0; i < 40; i++) {
-    const name = (await page.locator('#rp-exname').textContent()) || '';
-    const meta = (await page.locator('#rp-meta').textContent()) || '';
-    if (name === 'Strict Pull-Up' && /SET 1 OF 4/.test(meta)) break;
-    await page.locator('#rp-skip').click();
-    await page.waitForTimeout(60);
-  }
+  await toFirstPullUpMinute(page);
   await expect(page.locator('#rp-cue')).toContainText('Pack on — start at 2.5 kg');
   await page.locator('#rp-overview-btn').click();
   await page.locator('#rpo-close').click();
-  await finishAfterOnePullUpSet(page, { started: true });
+  await finishAfterOnePullUpMinute(page, { started: true });
+  // a cluster has no reps-left question: the pack prompt is the first ask
   await expect(page.locator('#bm-score')).toHaveClass(/open/);
   await expect(page.locator('#bm-score-title')).toHaveText('PULL-UPS — PACK WEIGHT');
   await expect(page.locator('#bm-unit')).toHaveText('kg');
@@ -1384,61 +1381,58 @@ test('week 9, pack earned: the anchor runs as written and the pack weight is log
   await expect.poll(() => lastPack(page)).toBe(5);
 });
 
-test('week 9, pack NOT earned: bodyweight, chasing 8s, and no pack prompt', async ({ page }) => {
-  await openMonday(page, 8, [7, 7, 6, 6, 6]); // the 8s weren't owned
-  // the rung is earned too: one over the weakest set last Monday
+test('week 9, pack NOT earned: bodyweight, chasing 5s, and no prompt at all', async ({ page }) => {
+  await openMonday(page, 8, [5, 5, 5, 5, 4, 4, 4, 4]); // the 5s weren't owned
+  // the rung is earned too: one over the weakest minute last Monday
   await page.locator('#sp-start').click();
   await page.locator('#rp-overview-btn').click();
-  await expect(page.locator('#rpo-list')).toContainText(/Strict Pull-Up\s*7/);
+  await expect(page.locator('#rpo-list')).toContainText(/Strict Pull-Up\s*5/);
   await page.locator('#rpo-close').click();
-  for (let i = 0; i < 40; i++) {
-    const name = (await page.locator('#rp-exname').textContent()) || '';
-    const meta = (await page.locator('#rp-meta').textContent()) || '';
-    if (name === 'Strict Pull-Up' && /SET 1 OF 4/.test(meta)) break;
-    await page.locator('#rp-skip').click();
-    await page.waitForTimeout(60);
-  }
-  await expect(page.locator('#rp-meta')).toContainText('SET 1 OF 4');
+  await toFirstPullUpMinute(page);
   await expect(page.locator('#rp-cue')).toContainText(
-    'No pack yet — bodyweight, chasing every 8. Own them all and it goes on.',
+    'No pack yet — bodyweight, chasing 5 every minute. Own them all and it goes on.',
   );
   await page.locator('#rp-skip').click();
   await page.locator('#rp-overview-btn').click();
   await page.locator('#rpo-finish').click();
   await page.locator('#btn-rhfinish-yes').click();
-  await expect(page.locator('#bm-score-title')).toHaveText('THE HEAVY LIFT — REPS LEFT');
-  await page.locator('#bm-score-skip').click();
+  // no reps-left question (a cluster) and no pack prompt (not earned)
   await page.waitForTimeout(1200);
   await expect(page.locator('#bm-score')).not.toHaveClass(/open/);
   expect(await lastPack(page)).toBeUndefined();
 });
 
-test('week 8: no pack prompt — even with every 8 owned', async ({ page }) => {
-  await openMonday(page, 7, [8, 8, 8, 8, 8]);
-  await finishAfterOnePullUpSet(page);
+test('week 8: no pack prompt — even with every 5 owned', async ({ page }) => {
+  await openMonday(page, 7, EVERY_FIVE);
+  await finishAfterOnePullUpMinute(page);
   await page.waitForTimeout(1200);
   await expect(page.locator('#bm-score')).not.toHaveClass(/open/);
   expect(await lastPack(page)).toBeUndefined();
 });
 
-// THE LADDERS ARE EARNED (round 4): a weekly rung is never more than one rep
-// over the weakest set last time on that day.
-test('the ladder is capped at one over the weakest set last time', async ({ page }) => {
-  // week 7 schedules 8 strict pull-ups on Monday; last Monday's weakest was 5
-  await openMonday(page, 6, [6, 6, 5, 5, 5]);
-  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×6/);
+// THE LADDERS ARE EARNED (round 4): a rung is never more than one rep over
+// the weakest minute last time on that day.
+test('the ladder is capped at one over the weakest minute last time', async ({ page }) => {
+  await openMonday(page, 6, [4, 4, 4, 4, 3, 3, 3, 3]);
+  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×4/);
 });
 
-// round 5: the ladder moves BOTH ways — an owned rung above the calendar
-// is served too (week 1 schedules 5; last Monday's weakest set was 7)
-test('the ladder climbs past the calendar when the reps were owned', async ({ page }) => {
-  await openMonday(page, 0, [8, 8, 7, 7, 7]);
-  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×8/);
+// every minute owned at 4 → 5 a minute
+test('the ladder climbs a rep a minute when every minute was owned', async ({ page }) => {
+  await openMonday(page, 0, Array(8).fill(4));
+  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×5/);
 });
 
-test('with no history on the day, the ladder runs as scheduled', async ({ page }) => {
+test('with no history on the day, the pull-ups start at 3 a minute', async ({ page }) => {
   await openMonday(page, 6, null);
-  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×8/);
+  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×3/);
+});
+
+// a four-set Monday from before the EMOM (7s and 6s) must not open the
+// clusters at 5 a minute — fewer than six logged minutes never steers it
+test('an old four-set Monday does not steer the cluster rung', async ({ page }) => {
+  await openMonday(page, 6, [7, 7, 6, 6]);
+  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×3/);
 });
 
 // the calendar's one phase flag is the earned pack (round 3); week 5's old
@@ -1559,12 +1553,12 @@ test('Back flared — stop here: saves the sets, marks today red, ends the run',
 });
 
 // THE LADDER CAP (round 6 mechanism, now only on the pull-up anchor): a
-// weekly rung is one over the weakest set last time — but never past the
-// anchor's cap of 10 bodyweight reps
-test('the pull-up ladder never climbs past its cap of 10', async ({ page }) => {
-  await openMonday(page, 6, [10, 10, 10, 10, 10]); // week 7, all tens owned
-  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×10/);
-  await expect(page.locator('#sp-list')).not.toContainText(/Strict Pull-Up\s*×11/);
+// rung is one over the weakest minute last time — but never past the
+// cluster's cap of 5 a minute (past that, the pack is the lever)
+test('the pull-up ladder never climbs past its cap of 5 a minute', async ({ page }) => {
+  await openMonday(page, 6, EVERY_FIVE); // week 7, every minute at 5
+  await expect(page.locator('#sp-list')).toContainText(/Strict Pull-Up\s*×5/);
+  await expect(page.locator('#sp-list')).not.toContainText(/Strict Pull-Up\s*×6/);
 });
 
 // NO SLIDERS (his kit): the hamstring curl is a cable curl — Wednesday 8/leg
