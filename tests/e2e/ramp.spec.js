@@ -99,7 +99,8 @@ test('a ramp lift day: anchor one set down, piece at two rounds, and a refresh r
   // 2026-11-16, laterals on the even minutes → SIX minutes in ramp 1: one
   // set's worth short, three lateral sets) → RDL ramp → Hinge & Calf (3
   // rounds → ONE in ramp 1) → Wings (3 rounds → ONE in ramp 1: ramp 1 is
-  // two rounds short)
+  // two rounds short). 2026-12-02: the Hinge (the RDL alone, E2:30) and
+  // Wings (row + push-ups) run on clocks, so their metas count minutes
   const metas = [];
   for (let i = 0; i < 60; i++) {
     const head = (await page.locator('#rp-session-name').textContent()) || '';
@@ -116,12 +117,12 @@ test('a ramp lift day: anchor one set down, piece at two rounds, and a refresh r
   expect(all).not.toContain('MIN 7 OF');
   expect(all).toContain('PAIR · ROUND 6 OF 6'); // the pair on the even minutes
   expect(all).not.toContain('OF 5');
-  // Hinge & Calf ramps from three rounds to one — and the RDL keeps its own
+  // the Hinge ramps from three rounds to one — and the RDL keeps its own
   // effort target on the way
-  expect(all).toContain('2–3 LEFT · ROUND 1 OF 1');
+  expect(all).toContain('2–3 LEFT · MIN 1 OF 1 · ROUND 1 OF 1');
   // Wings: one round, not three (the three-set cap, 2026-11-10; ramp 1 is
-  // two rounds short, never below one)
-  expect(metas.at(-1)).toContain('1–2 LEFT · ROUND 1 OF 1');
+  // two rounds short, never below one) — two stations, two minutes
+  expect(metas.at(-1)).toContain('MIN 1 OF 2 · ROUND 1 OF 1');
 
   expect(errors).toEqual([]);
 

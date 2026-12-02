@@ -667,6 +667,8 @@ const SPINE_LIFTS = new Set([
   'db-split-squat',
   'rfe-split-squat',
   'db-front-rack-lunge',
+  // the four-week loop (2026-12-02): DBs in hand, the split squat's cousin
+  'db-reverse-lunge',
 ]);
 // The first back answer within 48 h of the last session counts as its
 // morning-after; none at all → today's own check decides (round-3 plan QA).
@@ -2335,7 +2337,8 @@ const rehabVariantIdx = (sessionId) => {
   // Sunday's pair (2026-08-16) is calendar-pinned to the block week, exactly
   // like the lift rotation — a skipped Sunday must never desync the printed
   // sheet from what the app serves.
-  if (sessionId === 'sunday' || sessionId === 'wod') {
+  // Night Back (2026-12-02) too: its side-hip move steps by phase
+  if (sessionId === 'sunday' || sessionId === 'wod' || sessionId === 'night') {
     const w = blockNow().rotWeek;
     return w == null ? 0 : w - 1;
   }
@@ -2375,6 +2378,14 @@ function guidedRepsFor(exId, repsRange) {
 }
 // The athlete's chosen alternates, keyed by each slot's original exercise.
 const SWAPS_KEY = 'kilos-ex-swaps';
+// A RAIN SWAP LASTS THE DAY (2026-12-02, his ask: "options if it's raining").
+// An exercise marked `swapToday` (the suicides) keeps its swap in this
+// day-stamped map instead: high knees today, suicides again next Saturday.
+const SWAPS_DAY_KEY = 'kilos-ex-swaps-day';
+const todaySwaps = () => {
+  const d = get(SWAPS_DAY_KEY);
+  return d?.day === dateKey(new Date()) ? d.map || {} : {};
+};
 // ── Block 01 ────────────────────────────────────────────────────────────────
 // The block starts itself on first use — this Monday — so there's no setup
 // step between installing and training. Stored as the Monday's ISO date.
@@ -2730,7 +2741,11 @@ function earnedLadders(session, week) {
 
 // The athlete's own swaps sit ON TOP of the phase's: a deliberate choice in
 // the player always beats the programmed rotation.
-const getSwaps = () => ({ ...blockNow().swaps, ...(get(SWAPS_KEY) || {}) });
+const getSwaps = () => ({
+  ...blockNow().swaps,
+  ...(get(SWAPS_KEY) || {}),
+  ...todaySwaps(),
+});
 function saveGuidedWeight(exId, kg) {
   const map = get(GUIDED_WEIGHTS_KEY) || {};
   map[exId] = kg;
@@ -3667,12 +3682,17 @@ function rhProbeArt(exId) {
   const probe = (async () => {
     let a = null;
     let b = null;
-    for (const ext of ['svg', 'png', 'webp']) {
-      a = await tryLoad(`/rehab/${exId}-a.${ext}`);
-      if (a) {
-        b = await tryLoad(`/rehab/${exId}-b.${ext}`);
-        break;
+    // `artFrom`: a new movement borrows a close one's picture until its own
+    // art exists (2026-12-02: the suicides show the sprint) — its own wins
+    for (const id of [exId, GUIDED_EXERCISES[exId]?.artFrom].filter(Boolean)) {
+      for (const ext of ['svg', 'png', 'webp']) {
+        a = await tryLoad(`/rehab/${id}-a.${ext}`);
+        if (a) {
+          b = await tryLoad(`/rehab/${id}-b.${ext}`);
+          break;
+        }
       }
+      if (a) break;
     }
     // tween frames enable tempo-synced stop-motion (t0 = bottom … tN = top)
     const frames = [];
@@ -4035,9 +4055,19 @@ function rhApplySwap(chosenId) {
   // programmed swaps merged underneath, so writing that whole map back would
   // freeze this phase's rotation into storage as if he'd picked it — and it
   // would then override the program for the rest of the block and beyond.
+  // a `swapToday` slot (the suicides' rain swap) is stamped with today and
+  // forgotten tomorrow — it never reaches the persistent map
+  if (GUIDED_EXERCISES[step.baseEx]?.swapToday) {
+    const map = { ...todaySwaps() };
+    if (chosenId === step.baseEx) delete map[step.baseEx];
+    else map[step.baseEx] = chosenId;
+    set(SWAPS_DAY_KEY, { day: dateKey(new Date()), map });
+  }
   const mine = get(SWAPS_KEY) || {};
   const phase = blockNow().swaps;
-  if (chosenId === step.baseEx) {
+  if (GUIDED_EXERCISES[step.baseEx]?.swapToday) {
+    // nothing persistent to write
+  } else if (chosenId === step.baseEx) {
     // Reverting to the slot's own exercise has to STICK even when the phase
     // programs a swap for it, so record the choice rather than deleting it.
     if (phase[step.baseEx]) mine[step.baseEx] = step.baseEx;
@@ -4091,6 +4121,13 @@ document.getElementById('rp-swap').addEventListener('click', () => {
       </button>`;
     })
     .join('');
+  // the rain swap says so, so nobody wonders why next week is back to runs
+  if (GUIDED_EXERCISES[step.baseEx]?.swapToday) {
+    document.getElementById('rp-swap-list').insertAdjacentHTML(
+      'beforeend',
+      '<div class="rps-note">Today only — next time it’s back to the plan.</div>',
+    );
+  }
   document.getElementById('rp-swap-sheet').classList.add('open');
   document.querySelectorAll('#rp-swap-list .rps-opt').forEach((btn) => {
     btn.addEventListener('click', () => rhApplySwap(btn.dataset.ex));
@@ -4341,8 +4378,11 @@ function rhRenderStep() {
   // a heavy-lift set starts at its target; he taps down only for a miss
   const arRow = document.getElementById('rp-anchor-reps');
   // the anchor AND its pair log the reps he actually did
+  // (a timed partner move logs nothing — Saturday's, 2026-12-02 — so it
+  // gets no row to fill mid-run)
   const showAR =
     (step.anchor || step.pair || (step.build && step.emom)) &&
+    !(step.pair && step.logWeight === false) &&
     step.kind === 'work' &&
     step.phase !== 'RAMP' &&
     !step.logReps;
@@ -5958,7 +5998,9 @@ const isTrainingSession = (s) =>
   !!s &&
   (isProgramSession(s) ||
     isBenchmarkSession(s) ||
-    ['daily', 'sunday', 'wod'].includes(s.id));
+    // Night Back too (2026-12-02, review): a stiff morning drops its folds
+    // and a red one serves the Daily Reset, exactly as the rehab days did
+    ['daily', 'sunday', 'wod', 'night'].includes(s.id));
 // a test measures the morning as much as the athlete — it runs on Good only
 const spTestWaits = () =>
   isBenchmarkSession(_spFull) && spBack() !== 'green' && spBack() !== 'red';
@@ -6177,14 +6219,26 @@ function spRenderBack() {
     todays.flatMap((b) => (b.members ? b.members.map((m) => m.ex) : [b.ex])),
   );
   const hasFolds = todays.some((b) => b.fold);
-  // Wednesday's DB power lifts, Friday's jumps — the only ballistic work a
-  // lift day has
-  const hasPower = todays.some(
-    (b) => b.ballistic || b.members?.some((m) => m.ballistic),
+  // a rotating slot's flags live on its WRAPPER — the resolved spec above
+  // doesn't carry them (Saturday's suicides, Wednesday's metcon)
+  const slots = _spFull?.blocks || [];
+  // Friday's jumps and Saturday's suicides (2026-12-02) — the ballistic work
+  // a training day has; the metcon is the conditioning that isn't ballistic
+  const hasSuicides = ids.has('suicide');
+  const hasPower =
+    hasSuicides ||
+    todays.some((b) => b.ballistic || b.members?.some((m) => m.ballistic));
+  const powerName = ids.has('broad-jump')
+    ? 'jumps'
+    : hasSuicides
+      ? 'suicides'
+      : ids.has('power-pushup')
+        ? 'explosive push-ups'
+        : 'power lifts';
+  const hasMetcon = [...slots, ...todays].some(
+    (b) => b.conditioning && !b.ballistic,
   );
-  const powerName = ids.has('broad-jump') ? 'jumps' : 'power lifts';
-  const hasMetcon = todays.some((b) => b.conditioning);
-  // what a short night takes off THIS day: the power work, or Saturday's sprints
+  // what a short night takes off THIS day: the jumps or the suicides
   const explosive = hasPower
     ? powerName
     : ids.has('sprint')
@@ -6194,9 +6248,29 @@ function spRenderBack() {
     hasPower && `no ${powerName}`,
     ids.has('rdl') && 'the RDL becomes a glute bridge',
     ids.has('front-squat') && 'the front squat a DB split squat',
+    ids.has('box-step-up') && 'the step-ups a glute bridge',
     ids.has('rfe-split-squat') && 'the rear-foot split squat a regular one',
+    ids.has('db-front-rack-lunge') && 'the lunges a DB split squat',
+    // the four-week loop's reverse lunge: on squat day a glute bridge (the
+    // squat already became the split squat), on Friday a DB split squat
+    ids.has('db-reverse-lunge') &&
+      `the reverse lunges ${ids.has('front-squat') ? 'a glute bridge' : 'a DB split squat'}`,
     ids.has('back-extension') && 'back extensions become holds',
     hasFolds && 'the folds sit out',
+  ].filter(Boolean);
+  // what "up under an hour" changes THIS day (2026-12-02: it used to name
+  // the RDL on every day without folds)
+  const earlyChanges = [
+    ids.has('rdl') && 'the RDL becomes a glute bridge',
+    ids.has('front-squat') && 'the front squat a DB split squat',
+    ids.has('back-extension') && 'back extensions become holds',
+    slots.some((b) => b.morning && b.conditioning) && 'the metcon sits out',
+    ids.has('lying-leg-raise') && 'the leg raises sit out',
+  ].filter(Boolean);
+  // what an unanswered check holds back until he taps
+  const sitsOut = [
+    hasPower && `the ${powerName}`,
+    hasMetcon && 'the metcon',
   ].filter(Boolean);
   note.textContent = [
     level === 'red'
@@ -6207,7 +6281,7 @@ function spRenderBack() {
           ? `A short night: one round lighter, a rep further from failure, no ${explosive ? `${explosive} or ` : ''}max sets. The heavy back lifts hold their weight.`
           : level === 'green'
             ? ''
-            : `One tap first${hasPower ? ` — until you answer, the ${powerName}${hasMetcon ? ' and the metcon' : ''} sit out` : ' — it sets today’s dose'}.`,
+            : `One tap first${sitsOut.length ? ` — until you answer, ${sitsOut.join(' and ')} ${sitsOut.length > 1 || /s$/.test(sitsOut[0]) ? 'sit' : 'sits'} out` : ' — it sets today’s dose'}.`,
     spWodWaits()
       ? 'The Bonus WOD waits for a Good morning — today runs the Easy Back.'
       : '',
@@ -6218,7 +6292,7 @@ function spRenderBack() {
     c?.early && !early.hidden && level !== 'amber' && level !== 'red'
       ? hasFolds
         ? 'Up under an hour: the forward folds sit out today.'
-        : 'Up under an hour: the RDL becomes a glute bridge — or train later and untick this.'
+        : `Up under an hour: ${earlyChanges.join(', ') || 'the morning work eases'} — or train later and untick this.`
       : '',
     esc,
     deloadActive()
@@ -7071,6 +7145,9 @@ function fitLineFont(el, maxPx, minPx) {
   }
 }
 
+// Night Back's weekly aim (2026-12-02): four nights. More are free.
+const NIGHT_BACK_GOAL = 4;
+
 function renderTodayCard() {
   const card = document.getElementById('today-card');
   if (!card) return;
@@ -7106,7 +7183,32 @@ function renderTodayCard() {
   // session underneath, it doesn't serve it as the day's ask
   const due = undone.filter((i) => !i.optional);
   if (!due.length) {
-    card.style.display = 'none'; // everything done — recovery card can speak
+    // NIGHT BACK (2026-12-02): once the day's training is done — or on
+    // Sunday, after the walk — Home offers the back routine with the week's
+    // count, so a run of skipped nights shows instead of quietly fading out
+    // (the way Saturdays did in November). Done tonight → the card goes.
+    const night = getGuidedSession('night');
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const nights = new Set(
+      history
+        .filter((h) => h.rehabId === 'night' && new Date(h.date) >= monday)
+        .map((h) => dateKey(new Date(h.date))),
+    );
+    if (!night || nights.has(dateKey(new Date()))) {
+      card.style.display = 'none'; // everything done — recovery card can speak
+      return;
+    }
+    const nightMins = estimateSessionMins(night, rehabVariantIdx(night.id));
+    card.style.display = '';
+    card.innerHTML = `
+      <span class="tl-text">NIGHT BACK</span>
+      <span class="tl-sub">${Math.min(nights.size, NIGHT_BACK_GOAL)} OF ${NIGHT_BACK_GOAL} THIS WEEK · ~${nightMins} MIN · ANY TIME TONIGHT</span>
+      <span class="tl-arrow">→</span>`;
+    fitLineFont(card.querySelector('.tl-text'), isLaptop() ? 104 : 82, 32);
+    // no comeback advice on the night routine — it is never the day's ask
+    card.onclick = () => openSessionPreview(night, null, card, null, 'TONIGHT');
     return;
   }
   const first =

@@ -86,17 +86,31 @@ describe('applyRamp', () => {
   // never below one; EMOM pieces get the rest minute back and run plain;
   // supersets keep their own timed rests. No piece keeps a format, a
   // rep-out note or a descending ladder — nothing scored, nothing self-paced.
+  // 2026-12-02: Saturday's conditioning day has no pieces to cut — the ramp
+  // drops its suicides and carries outright (both finishers), so it is
+  // checked for that instead
   it('cuts piece rounds, gives back the rest, drops every format', () => {
     for (const r of [1, 2]) {
       for (const base of DENSITY40_SESSIONS) {
         const s = applyRamp(base, r);
         expect(s.ramp).toBe(r);
+        if (base.noAnchor) {
+          expect(blocksOf(s).some((b) => b?.finisher), base.id).toBe(false);
+          continue;
+        }
         const pieces = blocksOf(s).filter((b) => b?.isPiece);
         expect(pieces.length).toBeGreaterThan(0);
         for (const p of pieces) {
-          const full = blocksOf(base).find((b) => b?.name === p.name);
+          // a piece whose name promised a format serves its plainName here
+          const full = blocksOf(base).find((b) => b?.name === p.name || b?.plainName === p.name);
+          // a for-time piece (the four-week loop, 2026-12-02) loses one more
+          // round: its EMOM form runs ~40% longer than the real week's
           expect(p.rounds).toBe(
-            Math.max(1, Math.min(RAMP[r].pieceRounds, full.rounds - (3 - r))),
+            Math.max(
+              1,
+              Math.min(RAMP[r].pieceRounds, full.rounds - (3 - r)) -
+                (full.mode === 'fortime' ? 1 : 0),
+            ),
           );
           expect(p.rounds).toBeLessThan(full.rounds);
           if (p.mode === 'emom') expect(p.roundRestSecs).toBe(RAMP_REST_SECS);
@@ -120,11 +134,17 @@ describe('applyRamp', () => {
     expect(anchor(applyRamp(base, 1)).warmupRounds).toBe(full.warmupRounds);
   });
 
+  // 2026-12-02: the conditioning day's two ramp weeks are the same (its
+  // primer, back extensions and leg raises) — both lighter than the full day
   it('every ramp day is lighter than the full day, and ramp 1 is lighter than ramp 2', () => {
     for (const base of DENSITY40_SESSIONS) {
       for (let v = 0; v < 4; v++) {
         const n = (s) => workSets(buildStepQueue(s, {}, v)).length;
-        expect(n(applyRamp(base, 1))).toBeLessThan(n(applyRamp(base, 2)));
+        if (base.noAnchor) {
+          expect(n(applyRamp(base, 1)), base.id).toBe(n(applyRamp(base, 2)));
+        } else {
+          expect(n(applyRamp(base, 1))).toBeLessThan(n(applyRamp(base, 2)));
+        }
         expect(n(applyRamp(base, 2))).toBeLessThan(n(base));
       }
     }

@@ -14,6 +14,7 @@ import {
   DENSITY40_SESSIONS,
   PROGRAM_EXERCISES,
   REST_WEEKDAYS,
+  SKIPPABLE_SESSIONS,
   WEEK_PLAN,
   getProgramSession,
 } from '../src/workout/program.js';
@@ -47,6 +48,7 @@ import {
   MEV,
   MUSCLE_MAP as MAP,
   OPTIONAL_SESSIONS as OPTIONAL,
+  SKIP_WEEK_SHORT,
   TARGETS,
   WASTEFUL,
 } from '../src/workout/volume.js';
@@ -250,7 +252,16 @@ const NEVER = [
 // good morning — a fatigue-loaded hinge. This is its opposite: an UNLOADED
 // seated stretch whose entire cue is "fold at the hips, never the back",
 // held, never repped under load. Delete either line to restore the full ban.
-const NEVER_ALLOW = new Set(['db-hang-snatch', 'seated-good-morning']);
+// db-thruster and burpee (2026-12-02, HIS CALL — "do real ones", after the
+// box versions were offered): light DBs / bodyweight, five a minute on an
+// EMOM, in OPEN_PACE_BANNED, in a finisher slot that only a Good morning
+// serves and the first waking hour drops. Rule 7 is the rollback.
+const NEVER_ALLOW = new Set([
+  'db-hang-snatch',
+  'seated-good-morning',
+  'db-thruster',
+  'burpee',
+]);
 {
   const known = { ...PROGRAM_EXERCISES, ...REHAB_EXERCISES };
   const hits = Object.keys(known).filter(
@@ -272,6 +283,13 @@ const SPINE_LOADED = [
   'db-split-squat', 'incline-db-press', 'db-floor-press',
   // 2026-10-10 (physio QA): load held in front of the spine is spine load
   'db-front-rack-lunge',
+  // 2026-12-02 (review): the thruster — a front rack and a squat — holds the
+  // same 2:30 floor. (The step-up stays off: bodyweight step-ups run in the
+  // optional WOD and the tests; Wednesday's weighted ones come round ~3:10
+  // apart by construction — a set a leg, the curls, 70 s.)
+  'db-thruster',
+  // the four-week loop (2026-12-02): DBs at the sides, like the DB split squat
+  'db-reverse-lunge',
 ];
 // The loaded ballistics — explosive DB lifts. Never on a Back & Hips day, at
 // most one loaded-ballistic-or-heavy-hinge family per lift day (physio QA).
@@ -378,7 +396,8 @@ const ANCHOR_IDS = new Set(
 {
   const bad = [];
   for (const { w, s, q } of allQueues()) {
-    if (!s.id.startsWith('d40')) continue;
+    // Saturday is the conditioning day (2026-12-02): no heavy lift to anchor
+    if (!s.id.startsWith('d40') || s.noAnchor) continue;
     const anchorSteps = q.filter(
       (st) => ANCHOR_IDS.has(st.exId) && st.countsAsSet && st.piece === 'The Anchor',
     );
@@ -523,10 +542,12 @@ const ANCHOR_IDS = new Set(
     for (const b of s.blocks) {
       for (const v of b.rotate || [b]) {
         if (v?.mode !== 'emom') continue;
-        const interval = v.intervalSecs ?? 60;
         const desc = (v.formats || []).includes('emom-desc');
         const heavy = (v.formats || []).includes('emom-heavy');
         for (const m of v.members || []) {
+          // a member may bring its own clock (a per-leg lunge's 90 s) — the
+          // engine runs it on that, so the budget reads it too
+          const interval = m.intervalSecs ?? v.intervalSecs ?? 60;
           if (m.secs != null && m.secs > interval * 0.75) {
             bad.push(`${s.id} ${v.name} ${m.ex} ${m.secs}s work in ${interval}s`);
           }
@@ -684,7 +705,9 @@ const CABLE_SETUP = {
       if (strict && splitBlocks.size > 1) bad.push(`${w} ${s.id} two split-squat blocks`);
       for (const st of q) {
         if (st.kind !== 'work') continue;
-        if (EXPLOSIVE.includes(st.exId) || JUMPS.includes(st.exId) || st.amrap || st.bail || String(st.pieceFormat || '').startsWith('TABATA'))
+        // FOR TIME too (2026-12-02, the four-week loop's review): a reduced
+        // day's time would become the "LAST" the full week is asked to beat
+        if (EXPLOSIVE.includes(st.exId) || JUMPS.includes(st.exId) || st.amrap || st.bail || String(st.pieceFormat || '').startsWith('TABATA') || /FOR TIME/.test(String(st.pieceFormat || '')))
           bad.push(`${w} ${s.id} ${st.exId}`);
         if (st.heavy || /MAX SET|HEAVY/.test(String(st.meta || '')) || /LAST SET|Heavy week/.test(String(st.cueNote || '')))
           bad.push(`${w} ${s.id} ${st.exId} effort format`);
@@ -697,7 +720,16 @@ const CABLE_SETUP = {
       }
     }
   }
-  check('RESTRICTIONS', 'amber and tired days serve nothing ballistic, scored or maxed — amber nothing spine-heavy', bad.length === 0, bad.slice(0, 3).join(', '));
+  // …and before the back check is answered, nothing races either
+  for (let w = 1; w <= BLOCK_WEEKS; w++) {
+    for (const s of DENSITY40_SESSIONS) {
+      const u = applyUnchecked(applyFormats(applyPhase(s, phaseOf(w)), w));
+      for (const st of buildStepQueue(u, {}, w - 1)) {
+        if (/FOR TIME/.test(String(st.pieceFormat || ''))) bad.push(`unchecked wk${w} ${s.id} ${st.exId}`);
+      }
+    }
+  }
+  check('RESTRICTIONS', 'amber, tired and unchecked days serve nothing ballistic, scored or maxed — amber nothing spine-heavy', bad.length === 0, bad.slice(0, 3).join(', '));
 }
 
 // REHAB DAYS ARE AXIALLY QUIET (2026-08-11; widened 2026-08-14). The
@@ -842,20 +874,24 @@ const CABLE_SETUP = {
   // instead of sacrificing load"). Round-3 coach QA: the old ceiling was a
   // rounded 41, and Friday passed at 40.3. The estimate now counts the
   // changeovers, the get-set steps and the rep-out sets — so 40.0 means 40.0.
+  // 30 MINUTES SINCE 2026-12-02 (his call: "being a dad … we have to max it
+  // out around 30 minutes"). Same honest estimate, a lower ceiling.
   check(
     'RESTRICTIONS',
-    'every day fits 45:00 — unrounded, changeovers, max sets and reps-first at +2',
-    longest <= 45,
+    'every day fits 30:00 — unrounded, changeovers, max sets and reps-first at +2',
+    longest <= 30,
     `longest ${longest.toFixed(1)} min (${where})`,
   );
   // The floor, not a band. A for-time week is legitimately shorter than an
   // EMOM week — same sets, no forced rest, you just move faster — so pinning
   // the SPREAD would punish exactly the format variety this program wants.
   // What actually matters is that no required day shrinks into a token effort.
+  // the floor dropped 30 → 20 with the 30-minute cap (2026-12-02): it still
+  // catches a day gutted into a token, and Tuesday/Thursday land in the 20s
   check(
     'RESTRICTIONS',
-    'no required training day shrinks below 30 minutes (Thu and Sun rest)',
-    shortest >= 30,
+    'no training day shrinks below 20 minutes (Sunday rests)',
+    shortest >= 20,
     `${shortest.toFixed(1)}–${longest.toFixed(1)} min`,
   );
   check(
@@ -928,15 +964,24 @@ const CABLE_SETUP = {
         if (!v?.pair) continue;
         const lift = v.members[0].ex;
         const iv = v.intervalSecs ?? 60;
-        const rest = iv - (v.pair.at ?? 45) - (parseInt(v.pair.reps, 10) || 0) * 3;
+        // a timed partner move says how long it works (`workSecs`); a rep
+        // pair is costed at 3 s a rep
+        const work = v.pair.workSecs ?? (parseInt(v.pair.reps, 10) || 0) * 3;
+        const rest = iv - (v.pair.at ?? 45) - work;
         // axial or hinge load — the press stays eligible: its pair leaves
         // real rest (checked below), and nothing in a lateral rushes it
-        if (AXIAL.has(lift)) bad.push(`${sess.id} pair on ${lift}`);
+        // …unless it runs on a three-minute clock (2026-12-02, Monday's hinge
+        // with the calves in its rest): the RDL still gets two minutes off,
+        // exactly what the old RDL → calves → 75 s superset gave it
+        if (AXIAL.has(lift) && iv < 180) bad.push(`${sess.id} pair on ${lift}`);
         if (SPINE_LOADED.includes(v.pair.ex) || EXPLOSIVE.includes(v.pair.ex))
           bad.push(`${sess.id} ${v.pair.ex} loads the spine`);
         // a cluster's next minute is a mini-set, not a heavy one: the pair
         // only has to leave a real changeover back to the bar (2026-11-16)
-        const need = v.cluster ? 8 : 40;
+        // a conditioning piece's partner (Saturday's suicides, 2026-12-02)
+        // is engine work: 20 s of air before the next run is the point, not
+        // a strength set's 40
+        const need = v.cluster ? 8 : b.conditioning ? 20 : 40;
         if (rest < need) bad.push(`${sess.id} ${v.pair.ex} leaves ${rest}s`);
       }
     }
@@ -1111,46 +1156,28 @@ const CABLE_SETUP = {
   );
 }
 
-// ── TWO REAL REST DAYS (2026-11-10, his call) ───────────────────────────────
-// Was "Sunday is a rest day" (2026-08-16), when Sunday still carried 21
-// minutes of required holds. Now Thursday and Sunday are a walk and nothing
-// required. What makes them real rather than polite: no required session on
-// either, both listed in REST_WEEKDAYS (so the streak walks past them), and
-// Thursday's Easy Back is opt-in, medicine only — nothing metcon-shaped,
-// nothing scored — and under half an hour.
+// ── SUNDAY IS THE REST DAY (2026-12-02, his call) ──────────────────────────
+// Six short training days now; Sunday is a walk and nothing required. What
+// makes it real rather than polite: no required session, listed in
+// REST_WEEKDAYS (so the streak walks past it), and the only rest day — the
+// rollback rule (BLOCK-01) is what turns Thursday back into a second one.
 {
-  const METCON = new Set(['emom', 'fortime', 'tabata', 'amrap', 'circuit']);
   const bad = [];
-  for (const d of [0, 4]) {
-    const day = WEEK_PLAN[d];
-    const required = day.filter(
-      (i) =>
-        i.type === 'lift' ||
-        (i.type === 'rehab' && !OPTIONAL.has(i.session)),
-    );
-    if (required.length) bad.push(`day ${d} requires ${required.map((i) => i.session || i.type).join('+')}`);
-    if (!day.some((i) => i.type === 'walk')) bad.push(`day ${d} has no walk`);
-    if (!REST_WEEKDAYS.includes(d)) bad.push(`day ${d} not in REST_WEEKDAYS`);
-    for (const i of day.filter((x) => x.type === 'rehab' && x.session)) {
-      const s = getRehabSession(i.session);
-      const medicine =
-        !!s &&
-        s.blocks.every((b) =>
-          (b.rotate || [b]).every((v) => !METCON.has(v?.mode)),
-        );
-      if (!medicine) bad.push(`${i.session} is not medicine-only`);
-      for (let w = 1; w <= BLOCK_WEEKS; w++) {
-        if (s && estimateSessionMins(s, w - 1) >= 30) {
-          bad.push(`${i.session} wk${w} ≥30 min`);
-          break;
-        }
-      }
-    }
+  const day = WEEK_PLAN[0];
+  const required = day.filter(
+    (i) => i.type === 'lift' || (i.type === 'rehab' && !OPTIONAL.has(i.session)),
+  );
+  if (required.length) bad.push(`Sunday requires ${required.map((i) => i.session || i.type).join('+')}`);
+  if (!day.some((i) => i.type === 'walk')) bad.push('Sunday has no walk');
+  // Saturday joins as the skip day (2026-12-02): a missed one never breaks
+  // the streak, a done one still counts
+  if (REST_WEEKDAYS.join() !== '0,6') bad.push(`REST_WEEKDAYS = ${REST_WEEKDAYS}`);
+  for (let d = 1; d < 7; d++) {
+    if (!WEEK_PLAN[d].some((i) => i.type === 'lift')) bad.push(`day ${d} has no training`);
   }
-  if (REST_WEEKDAYS.length !== 2) bad.push(`REST_WEEKDAYS = ${REST_WEEKDAYS}`);
   check(
     'GOALS',
-    'Thursday and Sunday are rest days — a walk, nothing required, the Easy Back opt-in',
+    'Sunday is the rest day — a walk, nothing required; six training days, Saturday the skip day',
     bad.length === 0,
     bad.slice(0, 3).join(' · ') || `rest: ${REST_WEEKDAYS.join(',')}`,
   );
@@ -1213,8 +1240,11 @@ const setCredit = (q) => {
   };
 };
 const weekVol = [];
+// the same tally with the skip day dropped (2026-12-02): a busy week's floor
+const skipWeekVol = [];
 for (let w = 1; w <= BLOCK_WEEKS; w++) {
   const t = {};
+  const t2 = {};
   for (const { w: ww, s, q } of allQueues()) {
     if (ww !== w || HYPERTROPHY_EXEMPT.has(s.id) || OPTIONAL.has(s.id)) continue;
     const credit = setCredit(q);
@@ -1222,10 +1252,14 @@ for (let w = 1; w <= BLOCK_WEEKS; w++) {
       if (distillateSkip(s, st)) continue;
       if (st.kind !== 'work' || !st.countsAsSet || st.phase === 'RAMP') continue;
       const c = credit(st);
-      for (const [m, f] of Object.entries(MAP[st.exId] || {})) t[m] = (t[m] || 0) + f * c;
+      for (const [m, f] of Object.entries(MAP[st.exId] || {})) {
+        t[m] = (t[m] || 0) + f * c;
+        if (!SKIPPABLE_SESSIONS.has(s.id)) t2[m] = (t2[m] || 0) + f * c;
+      }
     }
   }
   weekVol.push(t);
+  skipWeekVol.push(t2);
 }
 const muscles = [...new Set(weekVol.flatMap(Object.keys))];
 {
@@ -1271,6 +1305,36 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
     under.length === 0,
     under.slice(0, 3).join(', ') ||
       (edges.size ? `at exactly target (watch): ${[...edges].join(', ')}` : ''),
+  );
+}
+{
+  // THE SKIP WEEK (2026-12-02, his call): Saturday is the one day a busy
+  // week may drop, so the week must still clear every target without it —
+  // except the muscles SKIP_WEEK_SHORT names (forearms: their carries live
+  // on Saturday), which must still clear MEV. Exactly one skip day, and it
+  // is the conditioning day: no main lift is ever the one that goes.
+  const bad = [];
+  if (SKIPPABLE_SESSIONS.size !== 1 || !SKIPPABLE_SESSIONS.has('d40-sat'))
+    bad.push(`skippable: ${[...SKIPPABLE_SESSIONS].join(',') || 'none'}`);
+  for (const id of SKIPPABLE_SESSIONS) {
+    const s = getProgramSession(id);
+    if (!s?.noAnchor) bad.push(`${id} has a main lift`);
+  }
+  for (const [m, floor] of Object.entries(TARGETS)) {
+    const need = SKIP_WEEK_SHORT.has(m) ? MEV : floor;
+    skipWeekVol.forEach((v, i) => {
+      if ((v[m] || 0) < need) bad.push(`${m} wk${i + 1}=${v[m] || 0}<${need}`);
+    });
+  }
+  const shortRange = [...SKIP_WEEK_SHORT].map((m) => {
+    const xs = skipWeekVol.map((v) => v[m] || 0);
+    return `${m} ${Math.min(...xs)}–${Math.max(...xs)}`;
+  });
+  check(
+    'GOALS',
+    'a skipped Saturday: every target still holds (forearms keep MEV)',
+    bad.length === 0,
+    bad.slice(0, 3).join(', ') || `short on a skip week: ${shortRange.join(', ')}`,
   );
 }
 {
@@ -1324,7 +1388,19 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
   // A FLOOR, not an exact count (2026-08-15): the primer must survive every
   // week on the lift days; The Spring (tabata pogo) adds a third, tabata-
   // gated ballistic exposure on its weeks, which the pace rules govern.
-  check('GOALS', 'the power primer runs at least twice a week, every week', perWeek.every((n) => n >= 2), `sessions/wk: ${[...new Set(perWeek)].join(',')}`);
+  // ONCE A WEEK SINCE 2026-12-02: Wednesday's power block left with the
+  // 30-minute day (it was the fifth block); Friday's jumps carry the power and
+  // Saturday's suicides the speed — both checked, every week
+  const speed = [];
+  for (let w = 1; w <= BLOCK_WEEKS; w++) {
+    speed.push(
+      [...allQueues()].some(
+        ({ w: ww, q }) =>
+          ww === w && q.some((st) => ['suicide', 'sprint'].includes(st.exId) && st.countsAsSet),
+      ),
+    );
+  }
+  check('GOALS', 'power (jumps) and speed (suicides) run every week', perWeek.every((n) => n >= 1) && speed.every(Boolean), `power sessions/wk: ${[...new Set(perWeek)].join(',')}`);
 }
 {
   // SCHEDULED, not merely defined (2026-11-10): 'engine' left the week with
@@ -1361,7 +1437,8 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
   for (const item of WEEK_PLAN.flat()) {
     if (item.type === 'lift') names.add(getProgramSession(item.session).name);
   }
-  check('VARIETY', 'three distinct lift days — no two repeat in a week', names.size === 3, [...names].join(' · '));
+  const lifts = WEEK_PLAN.flat().filter((i) => i.type === 'lift').length;
+  check('VARIETY', 'every training day is its own session — no two repeat in a week', names.size === lifts, [...names].join(' · '));
 }
 {
   // the back medicine is constant BY DESIGN (openers, the McGill primer —
@@ -1397,6 +1474,41 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
   const avg = Math.round((pcts.reduce((a, b) => a + b, 0) / pcts.length) * 100);
   check('VARIETY', 'every week feels meaningfully different from the last', avg >= 15, `${avg}% new week-to-week`);
 }
+// THE FOUR-WEEK LOOP (2026-12-02, his ask: "try not to repeat any workout
+// for 1 month … like CrossFit, BUT it still hits my goals"). Inside every
+// month of the block, each training day serves four different workouts —
+// judged on the work after the warm-up, so a new warm-up alone never passes
+// for a new day — while its anchor lift stays the same, because a lift that
+// changes every week can't be tracked (the goals checks above prove the
+// "still hits my goals" half, every week).
+{
+  const repeats = [];
+  const drift = [];
+  const work = (q) =>
+    q
+      .filter((st) => st.kind === 'work' && !st.warmup && st.piece !== 'The Anchor' && st.phase !== 'RAMP')
+      .map((st) => `${st.exId}|${st.reps ?? st.secs}|${st.piece ?? ''}|${st.pieceFormat ?? ''}`)
+      .join(',');
+  const lift = (q) => q.find((st) => st.piece === 'The Anchor' && st.countsAsSet)?.exId ?? '';
+  for (const s of DENSITY40_SESSIONS) {
+    for (let m = 0; m < BLOCK_WEEKS / 4; m++) {
+      const sigs = new Map();
+      const lifts = new Set();
+      for (let w = m * 4 + 1; w <= m * 4 + 4; w++) {
+        const shaped = applyFormats(applyPhase(s, phaseOf(w)), w);
+        const v = sessionVariantCount(shaped) > 1 ? w - 1 : 0;
+        const q = buildStepQueue(shaped, phaseSwaps(phaseOf(w)), v);
+        const sig = work(q);
+        if (sigs.has(sig)) repeats.push(`${s.id} wk${sigs.get(sig)}=wk${w}`);
+        sigs.set(sig, w);
+        lifts.add(lift(q));
+      }
+      if (lifts.size > 1) drift.push(`${s.id} month ${m + 1}: ${[...lifts].join('/')}`);
+    }
+  }
+  check('VARIETY', 'no training day repeats its workout inside a month', repeats.length === 0, repeats.slice(0, 4).join(', ') || '4 different workouts a day, every month');
+  check('VARIETY', 'the anchor lift stays the same all month (so it can be tracked)', drift.length === 0, drift.slice(0, 3).join(', '));
+}
 {
   const fins = new Set();
   const fmts = new Set();
@@ -1417,7 +1529,11 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
   // scored max efforts a week" for a sleep-deprived new dad), so the scored
   // pool is Wed's Tabata (4) + Sat's finisher (4) + Sunday's optional WOD (4).
   // (2026-11-10: the WOD left the schedule; its pieces still exist, unserved.)
-  check('VARIETY', 'the named-piece pool covers a month on every day', fins.size >= 12 && fmts.size >= 3, `${fins.size} named pieces · ${fmts.size} formats`);
+  // 12 → 9 on 2026-12-02, deliberately: Saturday's four named sprint
+  // formats became one suicide piece (his pick), and the Back & Hips
+  // finishers left with those days. Every training day still ends on a
+  // named piece; Wednesday's pool still rotates monthly.
+  check('VARIETY', 'the named-piece pool covers a month on every day', fins.size >= 9 && fmts.size >= 3, `${fins.size} named pieces · ${fmts.size} formats`);
 }
 
 // ── THE RAMP (2026-09-21) ───────────────────────────────────────────────────
@@ -1430,6 +1546,9 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
   const bad = [];
   const seen = { 1: [], 2: [], full: [] };
   for (const s of DENSITY40_SESSIONS) {
+    // the conditioning day has no pieces to scale: the ramp drops its
+    // suicides and carries (both finishers) in both weeks, by design
+    if (s.noAnchor) continue;
     const base = applyPhase(s, 1);
     for (let v = 0; v < sessionVariantCount(base); v++) {
       const r1 = estimateSessionMins(applyRamp(base, 1), v);
@@ -1507,9 +1626,13 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
     hi = Math.max(hi, mins);
     // ≤22 since the 45-minute cap (2026-10-11): phase 3's 6/5/5 McGill
     // primer is never scaled, and it alone pushes a short Tuesday past 20
-    if (mins < 10 || mins > 22) bad.push(`${w} ${s.id} ${mins} min`);
+    // the conditioning day's short version is its medicine — primer and
+    // back extensions, ~8 min: nothing ballistic after a bad night
+    if ((mins < (s.noAnchor ? 6 : 10)) || mins > 22) bad.push(`${w} ${s.id} ${mins} min`);
     const ids = new Set(q.map((st) => st.exId));
-    if (s.id.startsWith('d40')) {
+    if (s.noAnchor) {
+      if (!ids.has('back-extension')) thin.push(`${w} ${s.id} lost the back extension`);
+    } else if (s.id.startsWith('d40')) {
       if (!q.some((st) => st.piece === 'The Anchor')) thin.push(`${w} ${s.id} no anchor`);
     } else if (s.id === 'daily' || s.id === 'sunday') {
       for (const ex of FAVOURITES) {

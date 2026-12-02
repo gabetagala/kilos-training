@@ -95,6 +95,33 @@ export const MUSCLE_MAP = {
   'power-pushup': { chest: 0.5, triceps: 0.5 },
   'broad-jump': {},
   'pogo-hop': {},
+  // THE TRAINING DAYS' TRUNK WORK (2026-12-02): the Back & Hips days became
+  // training days, so their core and back moves now sit in lift sessions and
+  // need an entry. Trunk endurance is back medicine, not a hypertrophy target
+  // here — nothing on the targets list is the trunk — so they count as
+  // nothing, the same way the rehab-day holds always did. The side plank
+  // keeps its obliques credit (obliques are EXPECTED_LOW).
+  'back-extension': {},
+  'bird-dog': {},
+  'hollow-hold': {},
+  'lying-leg-raise': {},
+  'mcgill-curlup': {},
+  'pallof-press': {},
+  // conditioning, like the sprint it replaced
+  suicide: {},
+  // the carve-outs (2026-12-02): five light reps a minute is conditioning,
+  // not a set of anything — counted like the cardio stations
+  'db-thruster': {},
+  burpee: {},
+  // the four-week loop (2026-12-02): new moves, same muscles as the ones
+  // they rotate with. The chin-up is credited like the strict pull-up —
+  // the conservative read, not the biceps-heavy one; the curl to press is a
+  // biceps set whose press feeds only the (unserved) front delts
+  'hand-release-pushup': { chest: 1, triceps: 0.5 },
+  'curl-to-press': { biceps: 1, frontdelt: 0.5 },
+  'chin-up': { lats: 1, biceps: 0.5, forearm: 0.5 },
+  'db-reverse-lunge': { quads: 1, glutes: 1 },
+  'lateral-shuffle': {}, // conditioning, like the other cardio stations
 };
 
 export const MEV = 4;
@@ -128,28 +155,44 @@ export const WASTEFUL = 30;
 //   arms and legs                         — 8
 //   support (upper back 7, hams 7, calves 6); rear delts keep the MEV floor
 // Growth per set is steepest at the low end, so this is the cheap part kept.
+// UPPER VOLUME UP (2026-12-02, his call: "build up my upper volume because
+// that's kinda like my goal" — six 30-minute days, Thursday filled). The
+// triangle rises to 12, arms to 10–12 and the upper back to 10, every one
+// still inside the productive 11–18 band where the week lands; legs hold at
+// 8. Hamstrings drop 7 → 6, agreed: Wednesday's power cleans left, and the
+// suicides train them in a way this tally doesn't count.
 export const TARGETS = {
-  lats: 10,
-  chest: 10,
-  sidedelt: 10,
-  biceps: 8,
-  triceps: 8,
+  lats: 12,
+  chest: 12,
+  sidedelt: 12,
+  biceps: 12,
+  triceps: 10,
   forearm: 8,
-  upperback: 7,
+  upperback: 10,
   quads: 8,
   glutes: 8,
-  // one RDL (Mon) and the cable curls (Wed); Saturday's sprints add the
+  // one RDL (Mon) and the cable curls (Wed); Saturday's suicides add the
   // uncounted rest
-  hams: 7,
-  // Mon + Fri
-  calves: 6,
+  hams: 6,
 };
+
+// THE SKIP WEEK (2026-12-02, his call: Saturday is the one day a busy week
+// may drop). Without Saturday every target above still holds but one:
+// forearms, whose carries live there — 9–10.5 sets a full week, 5–6.5 a skip
+// week, still above MEV. Moving them was costed and turned down: every
+// weekday sits at 27–30 min, the free rest on the front squat and the RDL
+// stays free (the axial pair rule), and the other free slots would cut
+// chest or side delts — his goal — to grow a muscle he isn't chasing.
+export const SKIP_WEEK_SHORT = new Set(['forearm']);
 
 // Front delts are intentionally unserved — their MEV is ~0 because every
 // press saturates them. Flagging them red twelve times is noise, not signal.
 // obliques too (round 5): Saturday's suitcase carry credits them, but their
 // real dose is the daily side plank the tally deliberately excludes
-export const EXPECTED_LOW = new Set(['frontdelt', 'obliques']);
+// calves too (2026-12-02): the calf raises left with the "singular
+// movements" (his call) — Friday's jumps, the warm-ups' pogo hops and
+// Saturday's suicides train them, and none of that is a counted set
+export const EXPECTED_LOW = new Set(['frontdelt', 'obliques', 'calves']);
 
 // Sessions whose ENTIRE content is exempt from the hypertrophy tally.
 // The rebuilt 'daily' carries a topper EMOM that IS hypertrophy work, so its
@@ -167,4 +210,12 @@ export const HYPERTROPHY_EXEMPT = new Set(['sunday']);
 // volume target above must be provable without it.
 // 'sunday' joined 2026-11-10: the easy back session moved to Thursday, a rest
 // day, as an opt-in — the week's numbers never lean on it.
-export const OPTIONAL_SESSIONS = new Set(['wod', 'open-up', 'engine', 'sunday']);
+// 'night' joined 2026-12-02: Night Back is the evening's medicine, any night,
+// aimed at four — the week's numbers are proven without it.
+export const OPTIONAL_SESSIONS = new Set([
+  'wod',
+  'open-up',
+  'engine',
+  'sunday',
+  'night',
+]);

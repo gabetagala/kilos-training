@@ -170,9 +170,9 @@ for (let w = 1; w <= BLOCK_WEEKS; w++) {
       // minutes are its own — adding the rehab here overstated every one.
       days.push({ day: DAY_NAMES[offset], date: d, ...dayPlan(lift.session, w) });
     } else {
-      // A rehab day: Back & Hips on Tue/Sat. A REST day (Thu, Sun — 2026-11-10)
-      // has no required session at all: a walk, plus Thursday's optional
-      // Easy Back listed as an extra.
+      // A REST day (Sunday since 2026-12-02) has no required session: a walk.
+      // The Back & Hips branch below stays for any week that schedules a bare
+      // rehab day again.
       const bare = items.some((i) => i.type === 'rehab' && !i.session);
       const requiredId = bare
         ? 'daily'
@@ -222,11 +222,28 @@ const testName = (id) => BENCHMARK_SESSIONS.find((b) => b.id === id)?.name || id
 const movesOf = (row) =>
   (row.members || []).map((m) => `${m.name}${m.detail ? ` ${m.detail}` : ''}`).join(' · ');
 
+// NIGHT BACK (2026-12-02): the back routine for any night, aim for four. It
+// is not on the calendar (nothing on it is required), so it prints once, with
+// its one rotating slot — the side-hip move — named per phase.
+const NIGHT = (() => {
+  const byPhase = [1, 5, 9].map((w) => dayPlan('night', w, true));
+  const names = (p) => [...p.partA, ...p.partB].map((r) => r.title);
+  const base = names(byPhase[0]);
+  // slot 7 of the routine is the side-hip move (rehab.js) — one per phase
+  const side = byPhase.map((p) => names(p)[6]);
+  return {
+    mins: Math.max(...byPhase.map((p) => p.mins)),
+    moves: base
+      .map((n, i) => (i === 6 ? `side-hip move (${side.join(' → ')})` : n))
+      .join(' · '),
+  };
+})();
+
 // ── CSV ─────────────────────────────────────────────────────────────────────
 const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
 const csv = [];
 csv.push(q('KILOS — BLOCK 01 · 12 weeks · Armored V-Taper'));
-csv.push(q(`Starts ${fmtDate(start)} ${start.getFullYear()}. Mon/Wed/Fri lift; Tue/Sat are Back & Hips. Thursday and Sunday are REST DAYS — a walk; Thursday's Easy Back is there if your back wants it. Three sets, never more.`));
+csv.push(q(`Starts ${fmtDate(start)} ${start.getFullYear()}. Six training days, Mon–Sat, 30 minutes each at most; Sunday is the REST DAY — a walk. Night Back (~${NIGHT.mins} min) any night, aim for 4: ${NIGHT.moves}. Three sets, never more.`));
 csv.push('');
 csv.push(['Week', 'Phase', 'Day', 'Date', 'Session', 'Part A — quality', 'Part B — the piece', 'Min', 'Test'].map(q).join(','));
 for (const wk of weeks) {
@@ -335,8 +352,8 @@ const html = `<!doctype html>
 
 <h1>Kilos · Block 01</h1>
 <p class="sub"><strong>12 weeks · “Armored V-Taper”.</strong> ${fmtDate(start)} ${start.getFullYear()} → ${fmtDate(new Date(start.getTime() + 83 * 864e5))}.</p>
-<p class="sub"><strong>Five days, three sets.</strong> <strong>Mon / Wed / Fri</strong> lift: the anchor, then the pieces. <strong>Tue / Sat</strong>: Back &amp; Hips holds, then the day's work. <strong>Thursday and Sunday rest</strong> — a walk; Thursday's Easy Back is there if your back wants it. No exercise runs more than three sets. One session a day.</p>
-<p class="sub">Each lift day is <strong>two clocks</strong>, read top to bottom. THE ANCHOR runs <strong>E2M or E3M</strong> (a heavy set per interval — the interval is the rest, and the build rounds ride the same clock); THE PIECE is <strong>one EMOM straight to the end</strong>: a minute per station, twenty seconds of air between trips where the day has headroom; Mon/Fri carry the hinge and a cardio minute inside it. Every slot rotates on a four-week cycle, so no session repeats inside a month, and every other week the piece runs its reps descending.</p>
+<p class="sub"><strong>Six days, thirty minutes.</strong> Monday to Saturday, every day the same shape: <strong>warm-up → strength → the main piece → the finish</strong>. Gassed? The finish is the block to skip — the day still counts. <strong>Sunday rests</strong> — a walk. <strong>Saturday is the skip day</strong>: busy, do it Sunday; miss both and the week still hits every target but forearms. No exercise runs more than three sets.</p>
+<p class="sub"><strong>Night Back · any night · aim for 4 · ~${NIGHT.mins} min.</strong> ${NIGHT.moves}. Floor only, same order every time; Home counts the week's nights.</p>
 <p class="legend" style="margin-top:10px">
 <span><i class="tag" style="position:static">A</i> the rehab days — positional holds, no clock pressure</span>
 <span><i class="tag tagb" style="position:static">B</i> on the clock — read top to bottom, it is one running session</span>
@@ -386,16 +403,20 @@ ${weeks
 <strong>Front delt sits low every week by design</strong> — its MEV is ~0 because every
 press saturates it. It's the only muscle under MEV, and that's intentional.
 <br><br>
-<strong>The one phase step left is Friday's pull-ups: 3 reps (wk 1-4) → 4 (wk 5-8) → 5
-(wk 9-12)</strong> — the anchor round steps died for the 40-minute cap; anchor progression
-is load. The app applies this automatically; you don't have to do anything.
+<strong>The bodyweight anchors step by week</strong> — Tuesday's ring dips 5 → 8 and
+Thursday's pull-ups 4 → 8 across the block; Monday's pull-up EMOM earns its rung a rep a
+minute at a time. The app applies all of it; you don't have to do anything.
 <br><br>
-<strong>The volume table is the floor</strong> — Thursday's optional Easy Back is
-listed on its day row but never counted, so these numbers describe the week you'll
-actually train, not the best case.
+<strong>The volume table is the floor</strong> — Night Back is never counted, so these
+numbers describe the six days you'll actually train, not the best case.
 </div>
 
 <div class="note">
+<strong>No day repeats inside a month.</strong> Each day keeps its main lift for all
+twelve weeks; everything after it is one of four pieces, one per week, and the same four
+come back next month to beat. From month 2, Wednesday's metcon has a burpee or thruster
+piece every week.
+<br><br>
 <strong>Rotation is anchored to the block week, not to how many sessions you've
 done</strong> — so a missed week can't desync this sheet from the app. Everything above is
 generated from the live program data by <code>scripts/block-sheet.mjs</code>; rerun it

@@ -237,6 +237,8 @@ export const OPEN_PACE_BANNED = [
   'broad-jump',
   // sprints (2026-10-10): top speed only on a clock that forces the walk back
   'sprint',
+  // the suicides that replaced them (2026-12-02): the turns stay on a clock
+  'suicide',
   'pogo-hop',
   // The hang clean & press rides the SAME carve-out terms as the hang
   // snatch (2026-08-15): above the knee, light DBs, and only where the
@@ -247,6 +249,16 @@ export const OPEN_PACE_BANNED = [
   // a shear/rotation component that degrades with fatigue — skater bounds
   // are 20-second-burst work, tabata/EMOM only, never an open grind.
   'skater-bound',
+  // 2026-12-02 (his call): the thruster and the burpee — five a minute on a
+  // forced-rest clock is the whole carve-out; a raced set is what it forbids
+  'db-thruster',
+  'burpee',
+  // the four-week loop (2026-12-02): a standing press that arches when
+  // tired, a strict chin-up that kips when tired, and a loaded lunge (the
+  // DB split squat's cousin) — all three on a clock, never raced
+  'curl-to-press',
+  'chin-up',
+  'db-reverse-lunge',
 ];
 
 /** Formats this piece may legally rotate through, safety applied. */
@@ -473,49 +485,20 @@ export function pieceFormatFor(block, week) {
  * when no piece is ever self-paced. Caught by an e2e that read the week-3
  * overview and found EMOM where FOR TIME should have been.
  */
-// THE EMOM DAY (2026-10-10, his ask: "a day in a week where it's still a
-// full EMOM like before … constantly varied, as long as we hit everything").
-// From week 2, one lift day a week runs every superset as an EMOM — same
-// exercises, same sets, so every weekly target still holds; only the
-// delivery changes. The day rotates Mon → Wed → Fri, so no two weeks share it.
-// A minute that can't fit the work (a per-leg superset) runs on 90 s.
-const EMOM_DAY_ORDER = ['d40-a1', 'd40-b1', 'd40-c1'];
-export const isEmomDay = (sessionId, week) =>
-  week != null && week >= 2 && EMOM_DAY_ORDER[(week - 2) % 3] === sessionId;
-function emomShape(b) {
-  if (!b?.isPiece || b.mode !== 'circuit' || b.warmup || !b.members) return b;
-  const { formats, formatOffset, betweenSecs, restSecs, ...rest } = b;
-  return {
-    ...rest,
-    mode: 'emom',
-    formatLabel: 'EMOM',
-    intervalSecs: 60,
-    emomDay: true,
-    members: b.members.map(({ lastRoundNote, ...m }) =>
-      /\/(leg|side|arm)/.test(String(m.reps)) ? { ...m, intervalSecs: 90 } : m,
-    ),
-  };
-}
-
+// THE EMOM DAY IS RETIRED (2026-12-02). It was his 2026-10-10 ask — "a day
+// in a week where it's still a full EMOM like before … constantly varied, as
+// long as we hit everything" — and it reshaped one day's supersets into an
+// EMOM each week. The four-week loop (program.js) does that job in full now:
+// every lift day serves a different workout each week of the month, an EMOM
+// week among them, so an overlay that rewrote a pool's version on some weeks
+// would only make "beat last month's numbers" compare two different pieces.
 export function applyFormats(session, week) {
   if (!session?.blocks || week == null) return session;
-  const emom = isEmomDay(session.id, week);
-  // the EMOM day keeps the piece's HEAVY week ("EMOM · HEAVY") — otherwise
-  // the day's rotation landed on Wings' and the split squats' heavy weeks
-  // every time and they never went heavy (round-7 test QA). A rep-out week
-  // has no EMOM form (a max set doesn't fit a minute), so that one is plain.
-  const emomPiece = (b) => {
-    const heavy = pieceFormatFor(b, week) === 'sets-heavy';
-    const shaped = emomShape(heavy ? applyPieceFormat(b, 'sets-heavy') : b);
-    return heavy ? { ...shaped, formatLabel: 'EMOM · HEAVY' } : shaped;
-  };
   const shape = (b) =>
-    emom && b?.isPiece && b.mode === 'circuit' && !b.warmup
-      ? stepWeek(emomPiece(b), week)
-      : stepWeek(
-          b?.formats?.length ? applyPieceFormat(b, pieceFormatFor(b, week)) : b,
-          week,
-        );
+    stepWeek(
+      b?.formats?.length ? applyPieceFormat(b, pieceFormatFor(b, week)) : b,
+      week,
+    );
   return {
     ...session,
     blocks: session.blocks.map((b) =>
@@ -625,6 +608,19 @@ export const rotationWeek = (w) =>
  * finisher and carry leave the session entirely; its pumps (`pump`) stay,
  * shaped down like any piece.
  */
+// A REDUCED DAY NEVER RACES (2026-12-02, the four-week loop's review): the
+// short, ramp, amber, tired and unchecked doses run a for-time piece as an
+// EMOM, so a tired-day time can never become the "LAST" a full week is
+// asked to beat. And a piece whose NAME promises a format the dose takes
+// away ("Heavy Step-Ups" on a short day, "Upper For Time" on a clock) is
+// served under its `plainName`.
+const plain = (b) => (b?.plainName ? { ...b, name: b.plainName } : b);
+const onClock = (b) => {
+  if (!b?.isPiece || b.mode !== 'fortime') return b;
+  const { repScheme, ...rest } = b;
+  return { ...plain(rest), mode: 'emom', formatLabel: 'EMOM' };
+};
+
 export function applyRamp(session, ramp) {
   const r = RAMP[ramp];
   if (!session?.blocks || !r) return session;
@@ -643,9 +639,14 @@ export function applyRamp(session, ramp) {
       // is two rounds short, ramp 2 one short (a 4-round EMOM lands on the
       // original 2 / 3). A 3-round giant set ramping to a fixed 3 would not
       // be a ramp at all.
+      // a for-time piece (2026-12-02, the four-week loop) runs ~40% faster
+      // than its EMOM form, which is what the ramp serves — one round fewer
+      // keeps every variant's ramp lighter than its own full day (the
+      // verifier times all four; the weeks a ramp serves are clamped anyway)
       const rounds = Math.max(
         1,
-        Math.min(r.pieceRounds, b.rounds - (RAMP_WEEKS + 1 - ramp)),
+        Math.min(r.pieceRounds, b.rounds - (RAMP_WEEKS + 1 - ramp)) -
+          (b.mode === 'fortime' ? 1 : 0),
       );
       const members = b.members.map(
         ({ lastRoundNote, repsPerRound, ...m }) => ({
@@ -654,9 +655,9 @@ export function applyRamp(session, ramp) {
         }),
       );
       // a superset keeps its own timed rests — it already has real air
-      if (b.mode === 'circuit') return { ...rest, rounds, members };
+      if (b.mode === 'circuit') return { ...plain(rest), rounds, members };
       return {
-        ...rest,
+        ...plain(rest),
         mode: 'emom',
         rounds,
         roundRestSecs: RAMP_REST_SECS,
@@ -724,7 +725,9 @@ const withDose = (session, part) =>
 export function applyUnchecked(session) {
   if (!session?.blocks || hasDose(session, 'unchecked')) return session;
   const shape = (b) =>
-    b?.members ? { ...b, members: b.members.filter((m) => !m.ballistic) } : b;
+    b?.members
+      ? onClock({ ...b, members: b.members.filter((m) => !m.ballistic) })
+      : b;
   return {
     ...session,
     dose: withDose(session, 'unchecked'),
@@ -762,7 +765,7 @@ export function applyShort(session) {
     if (b.isPiece) {
       const { formats, formatLabel, formatOffset, roundRestSecs, ...rest } = b;
       return {
-        ...rest,
+        ...plain(rest),
         mode: b.mode === 'circuit' ? 'circuit' : 'emom',
         rounds: SHORT.pieceRounds,
         // a bad night (or a deload) is no day for a heavy week or a max set;
@@ -830,8 +833,8 @@ function unHeavy(m) {
 // the amber and tired days.
 function calmBlocks(blocks, swap) {
   const member = (m) => {
-    const plain = unHeavy(m);
-    const { lastRoundNote, ...rest } = plain;
+    // flat reps too (2026-12-02): a descending piece serves its plain form
+    const { lastRoundNote, repsPerRound, ...rest } = unHeavy(m);
     return swap ? swap(rest) : rest;
   };
   const shape = (b) => {
@@ -839,15 +842,17 @@ function calmBlocks(blocks, swap) {
     if (swap && b.amberBlock) return b.amberBlock;
     if (!b.members) return swap ? swap(b) : b;
     const { formats, formatOffset, ...rest } = b;
-    return {
-      ...rest,
+    // a for-time piece goes on a clock, and a name that promised the
+    // stripped format serves its plain name (2026-12-02, `onClock`)
+    return onClock({
+      ...(b.formats?.length ? plain(rest) : rest),
       // an EMOM-day piece stays an EMOM on a calm day — the label follows
       // the clock it actually runs on (round-6 QA)
       ...(b.isPiece
         ? { formatLabel: b.mode === 'emom' ? 'EMOM' : 'SETS' }
         : {}),
       members: b.members.filter((m) => !m.ballistic).map(member),
-    };
+    });
   };
   return (
     blocks

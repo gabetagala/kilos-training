@@ -442,6 +442,63 @@ export const ART_MANIFEST = {
     important:
       'a SINGLE runner, athletic and controlled, torso tall — he must not lean back or reach out in front with the foot',
   },
+  // the thruster and the burpee (2026-12-02, his call): the FLAT BACK is
+  // the picture — depth stops where the back stays flat
+  'db-thruster': {
+    scene: 'a dumbbell thruster in a home garage gym, light dumbbells, side view',
+    a: 'bottom of the squat with a dumbbell held at each shoulder, thighs about parallel, chest up, the back flat and neutral',
+    b: 'standing tall with both dumbbells pressed straight overhead, arms locked, ribs down, no arch in the low back',
+    important:
+      'the back stays FLAT at the bottom — no rounding — and does not arch at the top',
+  },
+  burpee: {
+    scene: 'a burpee on a gym floor with no equipment, side view',
+    a: 'in a straight plank at the bottom of the push-up, chest near the floor, body in one line from heels to head',
+    b: 'jumping straight up, standing tall in the air, arms reaching overhead',
+    important:
+      'the plank is one straight line — no sagging hips and no rounded back',
+  },
+  // the suicides (2026-12-02): the TURN is the picture — a foot touching the
+  // line, never a hand (the program's rule for his back)
+  suicide: {
+    scene:
+      'a shuttle run (suicide drill) on a flat open field or road with painted lines on the ground, running shoes, side view, no equipment',
+    a: 'running tall toward a painted line on the ground, torso upright, arms pumping bent at 90 degrees',
+    b: 'planting at the line to turn: the leading FOOT touching the painted line, knees bent, hips low, torso upright, about to push back the way he came',
+    important:
+      'he touches the line with his FOOT, never his hand — he must not bend over or reach down to the ground',
+  },
+  // the four-week loop's new moves (2026-12-02) — no new gear in any of them
+  'hand-release-pushup': {
+    scene: 'a hand-release push-up on a gym floor, no equipment, side view',
+    a: 'lying flat at the bottom, chest on the floor, both hands lifted an inch off the floor, body straight from heels to head',
+    b: 'top of the push-up, arms locked, body in one straight plank line from heels to head',
+    important: 'the body stays one straight line — no sagging hips, no piked hips',
+  },
+  'curl-to-press': {
+    scene: 'a standing dumbbell curl to press in a home garage gym, side view',
+    a: 'standing tall, both dumbbells curled up to the shoulders with palms facing him, elbows in front, ribs down',
+    b: 'both dumbbells pressed straight overhead, arms locked, standing tall, glutes squeezed',
+    important: 'no lean-back and no arch in the low back at the top of the press',
+  },
+  'chin-up': {
+    scene: 'a strict chin-up on a pull-up bar in a home garage gym rig, side view',
+    a: 'dead hang under the bar, arms straight, palms facing toward him, shoulder-width grip',
+    b: 'chin over the bar, chest pulled toward the bar, palms still facing him, legs still, no swing',
+    important: 'palms face TOWARD him (chin-up grip), and the body hangs still — no kip, no swing',
+  },
+  'db-reverse-lunge': {
+    scene: 'a dumbbell reverse lunge in a home garage gym, a dumbbell in each hand at his sides, side view',
+    a: 'standing tall, feet together, a dumbbell hanging at each side',
+    b: 'bottom of a reverse lunge: one leg stepped back, back knee just above the floor, front shin vertical, torso upright, dumbbells at his sides',
+    important: 'the dumbbells hang at his SIDES, not at the shoulders, and the torso stays upright',
+  },
+  'lateral-shuffle': {
+    scene: 'a lateral shuffle drill on a flat gym floor, seen from the FRONT (facing the viewer), the movement goes side to side across the image',
+    a: 'athletic stance moving sideways: knees bent, hips low, chest up, feet wide apart and not crossing',
+    b: 'at the end of the lane, bending the KNEES to touch the floor line with one hand, back flat and chest up',
+    important: 'he bends at the knees with a flat back to touch the line — never rounding the back over',
+  },
   'skater-bound': {
     scene:
       'a lateral skater bound on a flat gym floor, seen from the FRONT (facing the viewer), the movement goes side to side across the image',

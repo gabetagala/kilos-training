@@ -20,7 +20,10 @@ test('the daily session is the distillate + finisher + core cap', async ({
   await dismissOnboarding(page);
   await openRehabPage(page);
   // daily + the 10-min reset + open-up + the Sunday engine + power primer
-  await expect(page.locator('#rehab-session-list .rhs-card')).toHaveCount(5);
+  // (+ Night Back since 2026-12-02 — the evening back routine, first card)
+  await expect(page.locator('#rehab-session-list .rhs-card')).toHaveCount(6);
+  const night = page.locator('#rehab-session-list [data-rehab="night"]');
+  await expect(night.locator('.rhs-meta')).toContainText('ANY NIGHT · AIM FOR 4 · 9 MOVES');
   const card = page.locator('#rehab-session-list [data-rehab="daily"]');
   // 9 blocks; the calendar picks the variant, and no A–H letter is printed
   await expect(card.locator('.rhs-meta')).toContainText('9 MOVES');

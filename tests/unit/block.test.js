@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPhase,
   BLOCK_WEEKS,
-  isEmomDay,
   blockState,
   currentWeek,
   DELOAD_CHECKPOINTS,
@@ -36,7 +35,6 @@ import {
   estimateSessionSecs,
   getRehabSession,
   sessionBlocks,
-  sessionOverview,
 } from '../../src/workout/rehab.js';
 
 const MON = '2026-08-10T00:00:00.000Z'; // a Monday
@@ -160,34 +158,38 @@ describe('phases', () => {
   // Wednesday's jumps became the DB POWER lifts, the hang power clean and
   // push press, pinned triples to heavier pinned doubles in phase 3. Friday
   // kept its jumps (2026-11-03). Monday is untouched by any phase.
-  it('phases step only the power work: Wednesday heavier doubles, Friday more jumps, Monday untouched', () => {
-    const mon = getProgramSession('d40-a1');
-    for (const p of [1, 2, 3]) expect(applyPhase(mon, p), `mon p${p}`).toBe(mon);
-    // Wednesday: phases 1 and 2 serve the session as written
-    const wed = getProgramSession('d40-b1');
-    for (const p of [1, 2]) expect(applyPhase(wed, p), `wed p${p}`).toBe(wed);
-    const WANT = {
-      1: [['db-hang-clean', '3'], ['db-push-press', '3']],
-      3: [['db-hang-clean', '2'], ['db-push-press', '2']],
-    };
-    const power = (p) => applyPhase(wed, p).blocks.find((b) => b.name === 'Power');
-    for (const p of [1, 2, 3]) {
-      const want = WANT[p === 3 ? 3 : 1];
-      expect(power(p).members.map((m) => [m.ex, m.reps]), `wed p${p}`).toEqual(want);
-      // still pinned (never descended or maxed), same rounds
-      expect(power(p).members.every((m) => m.fixedReps), `wed p${p}`).toBe(true);
-      expect(power(p).rounds, `wed p${p}`).toBe(power(1).rounds);
-      const q = buildStepQueue(applyPhase(wed, p)).filter((st) => st.piece === 'Power');
-      expect(q, `wed p${p}`).toHaveLength(power(1).rounds * want.length);
-      expect(new Set(q.map((st) => st.reps)), `wed p${p}`).toEqual(new Set(want.map(([, r]) => r)));
+  // 2026-12-02: Wednesday's power block left with the 30-minute day (it was
+  // the fifth block), so Friday's jumps are the only phased power work — two
+  // rounds now. Monday and Wednesday are untouched by any phase (Tuesday's
+  // Pallof and Saturday's extensions step by phase: own tests); Thursday's
+  // closing core holds step too (the review, same day) and nothing else.
+  it('phases step only the power work: Friday more jumps; Mon and Wed untouched', () => {
+    for (const id of ['d40-a1', 'd40-b1']) {
+      const s = getProgramSession(id);
+      for (const p of [1, 2, 3]) expect(applyPhase(s, p), `${id} p${p}`).toBe(s);
     }
-    // idempotent: the target is absolute
-    expect(applyPhase(applyPhase(wed, 3), 3).blocks).toEqual(applyPhase(wed, 3).blocks);
-    // the only thing phase 3 changes on Wednesday is the power reps
-    applyPhase(wed, 3).blocks.forEach((b, i) => {
-      if (b.name !== 'Power') expect(b, `wed block ${i}`).toEqual(wed.blocks[i]);
-    });
-    expect(power(1).members[0].note).toMatch(/Heavier than your press/);
+    const thu = getProgramSession('d40-thu');
+    expect(applyPhase(thu, 1)).toBe(thu);
+    for (const [p, secs] of [[2, 40], [3, 45]]) {
+      const before = thu.blocks;
+      const after = applyPhase(thu, p).blocks;
+      const changed = after.filter(
+        (b, i) => JSON.stringify(b) !== JSON.stringify(before[i]),
+      );
+      // only the closing core holds step: the side plank by clock, the
+      // hollow hold and bird dog by position (their phase notes)
+      expect(changed.map((b) => b.ex), `thu p${p}`).toEqual([
+        'hollow-hold',
+        'side-plank',
+        'bird-dog',
+      ]);
+      expect(changed[1].holdSecs, `thu p${p}`).toBe(secs);
+      expect(changed[0].holdSecs, `thu p${p}`).toBe(30);
+    }
+    // no power block left anywhere else
+    for (const s of DENSITY40_SESSIONS) {
+      expect(s.blocks.some((b) => b.name === 'Power'), s.id).toBe(false);
+    }
     // Friday: the jumps
     const fri = getProgramSession('d40-c1');
     expect(applyPhase(fri, 1)).toBe(fri);
@@ -196,10 +198,10 @@ describe('phases', () => {
     expect(jumps(3).members.map((m) => m.reps)).toEqual(['4', '4/side']);
     // same rounds and sets, still pinned (never descended or maxed)
     for (const p of [2, 3]) {
-      expect(jumps(p).rounds).toBe(3);
+      expect(jumps(p).rounds).toBe(2);
       expect(jumps(p).members.every((m) => m.fixedReps)).toBe(true);
       const q = buildStepQueue(applyPhase(fri, p)).filter((st) => st.piece === 'Jumps');
-      expect(q, `p${p}`).toHaveLength(6);
+      expect(q, `p${p}`).toHaveLength(4);
     }
     // the broad jump says to ease into it
     expect(fri.blocks.find((b) => b.name === 'Jumps').members[0].note).toMatch(
@@ -230,10 +232,11 @@ describe('phases', () => {
     expect(satExt.reps).toBe('15');
   });
 
-  it('steps the Friday pull-ups by week (4,4,5,5,6,6,7,7,7,7,8,8), sets unchanged', () => {
+  // 2026-12-02: the pull-ups left Friday for Thursday's anchor, same climb
+  it('steps the Thursday pull-ups by week (4,4,5,5,6,6,7,7,7,7,8,8), sets unchanged', () => {
     const pulls = (w) =>
-      buildStepQueue(applyFormats(applyPhase(getProgramSession('d40-c1'), phaseOf(w)), w)).filter(
-        (s) => s.exId === 'pull-up-bw' && !s.anchor && s.countsAsSet,
+      buildStepQueue(applyFormats(applyPhase(getProgramSession('d40-thu'), phaseOf(w)), w)).filter(
+        (s) => s.exId === 'pull-up-bw' && !s.pair && s.countsAsSet,
       );
     const reps = Array.from({ length: 12 }, (_, i) => pulls(i + 1)[0].reps);
     expect(reps).toEqual(['4', '4', '5', '5', '6', '6', '7', '7', '7', '7', '8', '8']);
@@ -438,26 +441,29 @@ describe('the effort target on every set', () => {
     buildStepQueue(applyFormats(getProgramSession(id), week), {}, week - 1)
       .filter((s) => s.exId === ex && s.kind === 'work')
       .map((s) => s.meta);
-  // QA round: Wings is the chest-supported row, the elevated push-up and the
-  // band pull-apart; the row carries the loaded target. Wings is 3 rounds
-  // (the three-set cap, 2026-11-10).
+  // 2026-12-02: Monday's pieces run on clocks now (the Hinge E2:30, Wings an
+  // EMOM), so the superset targets are read where SETS still rotate —
+  // Wednesday's Step-Up & Curl and Friday's Legs & Push-Ups, 3 rounds each.
   it('plain weeks ask for 1–2 reps left, every round', () => {
-    const m = metas('d40-a1', 1, 'chest-supported-row');
-    expect(m).toHaveLength(3); // Wings is 3 rounds
+    const m = metas('d40-b1', 1, 'box-step-up');
+    expect(m).toHaveLength(3);
     for (const x of m) expect(x).toMatch(/^1–2 LEFT · ROUND/);
   });
   it('a heavy week says HEAVY too', () => {
-    // Friday's Legs & Back goes heavy in week 2 (Monday is that week's EMOM
-    // day, so Wings runs as an EMOM instead) — read on its lat pulldown
-    const m = metas('d40-c1', 2, 'lat-pulldown');
-    expect(m).toHaveLength(3); // Legs & Back is 3 rounds
+    // Wednesday's Heavy Step-Ups, week 4 of the loop — read on the step-up
+    // (Friday's lunge lost its heavy week in the review, 2026-12-02)
+    const m = metas('d40-b1', 4, 'box-step-up');
+    expect(m).toHaveLength(3);
     for (const x of m) expect(x).toMatch(/^HEAVY · 1–2 LEFT · ROUND/);
   });
   it('the last round of a rep-out week says MAX SET, the rest 1–2 LEFT', () => {
-    // Wings rep-out week: the row is banned from it (hinged + loaded), so
-    // the push-up takes the max set
-    const m = metas('d40-a1', 3, 'elevated-pushup');
-    for (const x of metas('d40-a1', 3, 'chest-supported-row')) expect(x).not.toMatch(/MAX SET/);
+    // Friday's rep-out week (wk 3 — Lunge & Release, the loop's third
+    // piece): the lunge is banned from it (DBs in hand), so the push-up maxes
+    const m = metas('d40-c1', 3, 'hand-release-pushup');
+    expect(m).toHaveLength(3);
+    for (const x of metas('d40-c1', 3, 'db-reverse-lunge')) {
+      expect(x).not.toMatch(/MAX SET/);
+    }
     expect(m.at(-1)).toMatch(/^MAX SET · ROUND 3 OF 3/);
     for (const x of m.slice(0, -1)) expect(x).toMatch(/^1–2 LEFT/);
   });
@@ -470,29 +476,39 @@ describe('the effort target on every set', () => {
     }
   });
   // round 4: HEAVY leads only on a member the week made heavier — the pinned
-  // RDL and the bodyweight curl never say HEAVY
+  // RDL and the bodyweight push-up never say HEAVY
+  // 2026-12-02: the RDL runs alone on an E2:30 clock — its own "2–3 LEFT"
+  // still leads every minute, in every week, and never turns HEAVY
   it('HEAVY rides only the members a heavy week actually changed', () => {
-    // Monday week 4: Hinge & Calf runs HEAVY
-    const q = buildStepQueue(applyFormats(getProgramSession('d40-a1'), 4), {}, 3);
-    const work = (ex) => q.filter((s) => s.exId === ex && s.kind === 'work' && s.blockLabel === 'Hinge & Calf');
-    expect(work('rdl')).toHaveLength(3);
-    for (const s of work('rdl')) {
-      expect(s.meta).toMatch(/^2–3 LEFT · ROUND/);
-      expect(s.meta).not.toMatch(/HEAVY/);
+    for (let w = 1; w <= 12; w++) {
+      const q = buildStepQueue(applyFormats(getProgramSession('d40-a1'), w), {}, w - 1);
+      const rdl = q.filter((s) => s.exId === 'rdl' && s.kind === 'work' && s.countsAsSet);
+      expect(rdl, `wk${w}`).toHaveLength(3);
+      for (const s of rdl) {
+        expect(s.meta, `wk${w}`).toMatch(/^2–3 LEFT · MIN/);
+        expect(s.meta, `wk${w}`).not.toMatch(/HEAVY/);
+      }
     }
-    for (const s of work('db-calf-raise')) expect(s.meta).toMatch(/^HEAVY · 1–2 LEFT · ROUND/);
-    // the cable leg curl: HEAVY exactly when the week made it heavy — and
-    // Friday's pinned curl never
+    // Wednesday week 4: the step-up goes HEAVY; Friday never does now — its
+    // lunge lost the heavy week (review), and the push-up is bodyweight
+    const wq4 = buildStepQueue(applyFormats(getProgramSession('d40-b1'), 4), {}, 3);
+    const ups = wq4.filter((x) => x.exId === 'box-step-up' && x.kind === 'work' && x.countsAsSet);
+    expect(ups).toHaveLength(3);
+    for (const s of ups) expect(s.meta).toMatch(/^HEAVY · 1–2 LEFT · ROUND/);
+    for (let w = 1; w <= 12; w++) {
+      const fq = buildStepQueue(applyFormats(getProgramSession('d40-c1'), w), {}, w - 1);
+      for (const s of fq.filter((x) => ['db-front-rack-lunge', 'elevated-pushup'].includes(x.exId) && x.kind === 'work')) {
+        expect(`${s.meta} ${s.pieceFormat ?? ''}`, `fri wk${w}`).not.toMatch(/HEAVY/);
+      }
+    }
+    // the cable leg curl: HEAVY exactly when the week made it heavy
     for (let w = 2; w <= 12; w++) {
-      for (const id of ['d40-b1', 'd40-c1']) {
-        const wq = buildStepQueue(applyFormats(getProgramSession(id), w), {}, (w - 1) % 4);
-        for (const s of wq.filter((x) => x.exId === 'cable-leg-curl' && x.kind === 'work')) {
-          // a superset set says it in its meta; an EMOM-day minute in the
-          // piece's header (EMOM · HEAVY)
-          const said = s.emom ? /HEAVY/.test(s.pieceFormat) : /HEAVY/.test(s.meta);
-          expect(said, `${id} wk${w}`).toBe(!!s.heavy);
-          if (id === 'd40-c1') expect(s.heavy, `${id} wk${w}`).toBeFalsy();
-        }
+      const wq = buildStepQueue(applyFormats(getProgramSession('d40-b1'), w), {}, (w - 1) % 4);
+      for (const s of wq.filter((x) => x.exId === 'cable-leg-curl' && x.kind === 'work')) {
+        // a superset set says it in its meta; an EMOM-day minute in the
+        // piece's header (EMOM · HEAVY)
+        const said = s.emom ? /HEAVY/.test(s.pieceFormat) : /HEAVY/.test(s.meta);
+        expect(said, `wk${w}`).toBe(!!s.heavy);
       }
     }
   });
@@ -512,90 +528,87 @@ describe('format rotation', () => {
       .blocks.flatMap((b) => b.rotate || [b])
       .filter((b) => b?.name === name)[variant];
 
-  it('rotates a piece through its declared formats, week by week', () => {
-    // Wings (Mon): SETS → HEAVY → LAST SET MAX, round again. Hypertrophy work
-    // is never rushed, so it never goes FOR TIME (2026-10-10, coach QA).
-    // The delivery changes; the exercises never do (his rule).
-    const wings = pieceIn('d40-a1', 'Wings');
-    const all = ['sets', 'sets-heavy', 'sets-repout'];
-    expect(wings.formats).toEqual(all);
-    expect(formatsFor(wings)).toEqual(all);
-    expect([1, 2, 3, 4].map((w) => pieceFormatFor(wings, w))).toEqual([
-      ...all,
-      'sets',
+  // THE FOUR-WEEK LOOP (2026-12-02) took over the format rotation: a piece
+  // that runs heavy, rep-out or descending is its own version of the day,
+  // served on its own week, so it declares exactly one format and serves it
+  // every time it comes round. No day serves two of them in one week.
+  it('a formatted piece is one version of the loop, one format, every time', () => {
+    const formatted = DENSITY40_SESSIONS.flatMap((s) =>
+      s.blocks.flatMap((x) => x.rotate || [x]).filter((x) => x?.formats?.length).map((x) => [s.id, x]),
+    );
+    expect(formatted.map(([id, x]) => `${id} ${x.name} ${x.formats.join('+')}`)).toEqual([
+      'd40-a1 Wings Ladder emom-desc',
+      'd40-tue Upper Ladder emom-desc',
+      'd40-b1 Heavy Step-Ups sets-heavy',
+      'd40-thu Back Ladder emom-desc',
+      'd40-c1 Lunge & Release sets-repout',
     ]);
-    // `formatOffset` staggers the day's second block, so Monday never goes
-    // heavy (or rep-out) on both supersets at once — and week 1 is plain
-    const hinge = pieceIn('d40-a1', 'Hinge & Calf');
-    expect([1, 2, 3, 4].map((w) => pieceFormatFor(hinge, w))).toEqual([
-      'sets',
-      'sets-repout',
-      'sets',
-      'sets-heavy',
-    ]);
-    for (let w = 2; w <= 12; w++) {
-      const a = pieceFormatFor(wings, w);
-      const b = pieceFormatFor(hinge, w);
-      expect(a === b && a !== 'sets', `wk${w} both ${a}`).toBe(false);
+    for (const [, x] of formatted) {
+      expect(formatsFor(x)).toEqual(x.formats);
+      for (let w = 1; w <= 12; w++) expect(pieceFormatFor(x, w)).toBe(x.formats[0]);
+    }
+    // hypertrophy work is never rushed: no piece rotates into FOR TIME
+    // (2026-10-10, coach QA) — the loop's for-time weeks are pieces BUILT
+    // for time, from movements that may go unpaced
+    for (const [, x] of formatted) expect(x.formats).not.toContain('fortime');
+    for (const sess of DENSITY40_SESSIONS) {
+      for (let w = 1; w <= 12; w++) {
+        const shaped = applyFormats(sess, w);
+        const v = w - 1;
+        const live = shaped.blocks
+          .map((x) => (x.rotate ? x.rotate[v % x.rotate.length] : x))
+          .filter((x) => x?.formats?.length);
+        expect(live.length, `${sess.id} wk${w}`).toBeLessThanOrEqual(1);
+      }
     }
   });
 
   // WEEK 1 IS PLAIN (2026-10-10, physio QA): nothing is met for the first
   // time in a HEAVY or LAST-SET-MAX week — first exposure is technique load.
-  it('week 1 serves plain SETS on every format-rotating piece, whatever the offset', () => {
-    let pieces = 0;
+  // The loop keeps it: every formatted piece is served from week 2 on, and
+  // week 1 serves no heavy rewrite, no rep-out and no descending reps.
+  it('week 1 serves no heavy, rep-out or descending set, on any day', () => {
     for (const s of DENSITY40_SESSIONS) {
-      for (const b of s.blocks.flatMap((x) => x.rotate || [x])) {
-        if (!b?.formats?.length) continue;
-        pieces += 1;
-        expect(pieceFormatFor(b, 1), `${s.id}/${b.name}`).toBe('sets');
-        // the session the player builds in week 1 carries no format label,
-        // no heavy rewrite and no rep-out note
-        const shaped = applyFormats(s, 1)
-          .blocks.flatMap((x) => x.rotate || [x])
-          .find((x) => x?.name === b.name);
-        expect(shaped.formatLabel, `${s.id}/${b.name}`).toBe('SETS');
-        for (const m of shaped.members) {
-          expect(m.heavy, `${s.id}/${b.name}/${m.ex}`).toBeUndefined();
-          expect(m.lastRoundNote, `${s.id}/${b.name}/${m.ex}`).toBeUndefined();
-        }
+      for (const b of s.blocks) {
+        if (!b.rotate) continue;
+        expect(b.rotate[0]?.formats, `${s.id} wk1`).toBeUndefined();
+      }
+      for (const st of buildStepQueue(applyFormats(s, 1), {}, 0)) {
+        expect(st.heavy, `${s.id} ${st.exId}`).toBeFalsy();
+        expect(st.maxSet, `${s.id} ${st.exId}`).toBeFalsy();
+        expect(st.pieceFormat || '', `${s.id} ${st.exId}`).not.toMatch(/HEAVY|↓|LAST SET/);
       }
     }
-    // Wings, Hinge & Calf, Split Squat & Curl, Dips Pull-Ups & Curls, Legs & Back
-    expect(pieces).toBe(5);
   });
 
+  // 2026-12-02: read on Friday's Legs & Push-Ups — the lunge is loadable,
+  // the push-up is bodyweight
   it('a heavy week keeps every set and only lightens loadable reps', () => {
-    // Monday's Hinge & Calf: the hinge is a pinned 8 (symptom-gated), the
-    // calf raise is loadable
-    const hc = pieceIn('d40-a1', 'Hinge & Calf');
-    const heavy = applyPieceFormat(hc, 'sets-heavy');
-    expect(heavy.rounds).toBe(hc.rounds);
-    expect(heavy.members.map((m) => m.ex)).toEqual(hc.members.map((m) => m.ex));
+    const lp = pieceIn('d40-c1', 'Legs & Push-Ups');
+    const heavy = applyPieceFormat(lp, 'sets-heavy');
+    expect(heavy.rounds).toBe(lp.rounds);
+    expect(heavy.members.map((m) => m.ex)).toEqual(lp.members.map((m) => m.ex));
     for (const [i, m] of heavy.members.entries()) {
-      const was = hc.members[i];
+      const was = lp.members[i];
       if (m.heavy) {
         expect(Number.parseInt(m.reps, 10)).toBeLessThan(
           Number.parseInt(was.reps, 10),
         );
       } else {
-        expect(m.reps).toBe(was.reps); // the pinned hinge, bands, bodyweight
+        expect(m.reps).toBe(was.reps); // bands, bodyweight
       }
     }
-    expect(heavy.members.find((m) => m.ex === 'rdl').heavy).toBeUndefined();
-    // 10/leg × 0.7 — the per-leg suffix survives
-    expect(heavy.members.find((m) => m.ex === 'db-calf-raise').reps).toBe('7/leg');
-    // the power work is driven, never a slow-lowered heavy set — the hang
-    // power clean and the push press on Wednesday (2026-10-20), Friday's
-    // bodyweight jumps: pinned reps, so a heavy week never cuts them
-    for (const [id, name] of [['d40-b1', 'Power'], ['d40-c1', 'Jumps']]) {
-      const power = getProgramSession(id).blocks.find((b) => b.name === name);
-      expect(power.members.every((m) => m.fixedReps), id).toBe(true);
-      const hp = applyPieceFormat(power, 'emom-heavy');
-      for (const m of hp.members) {
-        expect(m.heavy, `${id} ${m.ex}`).toBeUndefined();
-        expect(m.reps, `${id} ${m.ex}`).toBe(power.members.find((x) => x.ex === m.ex).reps);
-      }
+    expect(heavy.members.find((m) => m.ex === 'elevated-pushup').heavy).toBeUndefined();
+    // 8/leg × 0.7 — the per-leg suffix survives
+    expect(heavy.members.find((m) => m.ex === 'db-front-rack-lunge').reps).toBe('6/leg');
+    // the power work is driven, never a slow-lowered heavy set — Friday's
+    // bodyweight jumps are pinned, so a heavy week never cuts them
+    const jumps = getProgramSession('d40-c1').blocks.find((b) => b.name === 'Jumps');
+    expect(jumps.members.every((m) => m.fixedReps)).toBe(true);
+    const hp = applyPieceFormat(jumps, 'emom-heavy');
+    for (const m of hp.members) {
+      expect(m.heavy, m.ex).toBeUndefined();
+      expect(m.reps, m.ex).toBe(jumps.members.find((x) => x.ex === m.ex).reps);
     }
     // …and even unpinned, the explosive lifts are excluded from a heavy
     // week by name (the hang power clean joined the list)
@@ -605,20 +618,24 @@ describe('format rotation', () => {
       expect(m.heavy, ex).toBeUndefined();
       expect(m.reps, ex).toBe('5');
     }
-    // the hamstring curl is on the cable now (no sliders): Wednesday's is
-    // loadable and goes heavy (10/leg → 7/leg). Friday's left on 2026-11-10 —
-    // its seat went to the calves, and the hams reach Saturday's sprints fresh
-    const wedCurl = applyPieceFormat(pieceIn('d40-b1', 'Split Squat & Curl'), 'sets-heavy')
-      .members.find((m) => m.ex === 'cable-leg-curl');
-    expect(wedCurl).toMatchObject({ reps: '7/leg', heavy: true }); // 10/leg × 0.7
-    const fri = pieceIn('d40-c1', 'Dips, Pull-Ups & Calves').members;
-    expect(fri.some((m) => m.ex === 'cable-leg-curl')).toBe(false);
-    expect(fri.find((m) => m.ex === 'db-calf-raise')).toMatchObject({ reps: '10/leg' });
-    // the slider curl is served nowhere any more
+    // the hamstring curl is on the cable (no sliders): Wednesday's is
+    // loadable and goes heavy (10/leg → 7/leg), and so do the weighted
+    // step-ups that replaced the split squats (2026-12-02)
+    const wed = applyPieceFormat(pieceIn('d40-b1', 'Step-Up & Curl'), 'sets-heavy');
+    expect(wed.members.find((m) => m.ex === 'cable-leg-curl')).toMatchObject({
+      reps: '7/leg',
+      heavy: true,
+    });
+    expect(wed.members.find((m) => m.ex === 'box-step-up')).toMatchObject({
+      reps: '6/leg',
+      heavy: true,
+    });
+    // the slider curl and the calf raise (2026-12-02) are served nowhere
     expect(JSON.stringify(DENSITY40_SESSIONS)).not.toContain('slider-leg-curl');
+    expect(JSON.stringify(DENSITY40_SESSIONS)).not.toContain('db-calf-raise');
     // the heavy note says what to do (round 4): fewer reps, heavier only
     // when the app says TARGET, slow on the way down
-    expect(heavy.members.find((m) => m.ex === 'db-calf-raise').note).toBe(
+    expect(heavy.members.find((m) => m.ex === 'db-front-rack-lunge').note).toBe(
       'Heavy week — fewer reps; go heavier when the app says TARGET. Slow on the way down.',
     );
     expect(heavyReps('6/side')).toBe('4/side');
@@ -628,19 +645,21 @@ describe('format rotation', () => {
   // The safety gate. for-time removes the rest floor that makes EMOM the
   // default here, and fatigue is what turns a hinged row or a raced carry
   // into lumbar flexion — so those pieces can only ever run on forced rest.
+  // 2026-12-02: retargeted to the new week — Friday's jumps (Wednesday's
+  // power block left), Friday's lunges, Monday's lone hinge, Tuesday's dips
   it('filters self-paced formats off pieces that need forced rest', () => {
     // The gate holds even if a piece ever declared fortime: a banned
     // movement filters it back out.
-    const power = getProgramSession('d40-b1').blocks.find((b) => b.name === 'Power');
-    expect(formatsFor(power)).not.toContain('fortime');
+    const jumps = getProgramSession('d40-c1').blocks.find((b) => b.name === 'Jumps');
+    expect(formatsFor(jumps)).not.toContain('fortime');
     expect(
-      formatsFor({ ...power, formats: ['emom', 'fortime'] }),
+      formatsFor({ ...jumps, formats: ['emom', 'fortime'] }),
     ).not.toContain('fortime');
-    const legs = pieceIn('d40-c1', 'Legs & Back'); // the chest-supported row
+    const legs = pieceIn('d40-c1', 'Legs & Push-Ups'); // the front-rack lunge
     expect(
       formatsFor({ ...legs, formats: ['sets', 'fortime'] }),
     ).not.toContain('fortime');
-    const hinge = pieceIn('d40-a1', 'Hinge & Calf'); // the RDL
+    const hinge = pieceIn('d40-a1', 'Hinge'); // the RDL
     expect(
       formatsFor({ ...hinge, formats: ['sets', 'fortime'] }),
     ).not.toContain('fortime');
@@ -652,11 +671,18 @@ describe('format rotation', () => {
     expect(
       formatsFor({ ...squat, formats: ['sets', 'fortime'] }),
     ).not.toContain('fortime');
-    // Friday's ring dips fail at the shoulder — banned too
-    const dpc = pieceIn('d40-c1', 'Dips, Pull-Ups & Calves');
+    // Tuesday's ring dips fail at the shoulder — banned too
+    const dips = getProgramSession('d40-tue')
+      .blocks.flatMap((b) => b.rotate || [b])
+      .find((b) => b?.anchor);
+    expect(dips.members[0].ex).toBe('ring-dip');
     expect(
-      formatsFor({ ...dpc, formats: ['sets', 'fortime'] }),
+      formatsFor({ ...dips, formats: ['sets', 'fortime'] }),
     ).not.toContain('fortime');
+    // his call (2026-12-02): the thruster and the burpee, five a minute on a
+    // forced-rest clock and never raced
+    expect(OPEN_PACE_BANNED).toContain('db-thruster');
+    expect(OPEN_PACE_BANNED).toContain('burpee');
     // 2026-10-10 (physio QA): a raced two-hand carry is still a raced pickup
     expect(OPEN_PACE_BANNED).toContain('farmer-carry');
     // round 4: the loaded DB split squat joins its rear-foot cousin
@@ -750,9 +776,9 @@ describe('format rotation', () => {
     // timed work never descends
     const carry = q.filter((s) => s.exId === 'suitcase-carry' && s.countsAsSet);
     expect(carry.every((s) => s.workSecs === 45)).toBe(true);
-    // and a fixed-dose piece (Wednesday's Power: max-intent jumps, the push
-    // press) never descends either — its dose is quality-capped
-    const power = getProgramSession('d40-b1').blocks.find((b) => b.name === 'Power');
+    // and a fixed-dose piece (Friday's Jumps — max-intent broad jumps and
+    // bounds) never descends either — its dose is quality-capped
+    const power = getProgramSession('d40-c1').blocks.find((b) => b.name === 'Jumps');
     for (const m of applyPieceFormat(power, 'emom-desc').members) {
       expect(m.repsPerRound, m.ex).toBeUndefined();
     }
@@ -793,33 +819,20 @@ describe('format rotation', () => {
     }
   });
 
+  // 2026-12-02: Friday's Legs & Push-Ups is the one piece with a rep-out
+  // week now — the front-rack lunge is banned from it, the push-up takes it
   it('the rep-out week only reaches movements that fail safely', () => {
-    const hinge = applyPieceFormat(pieceIn('d40-a1', 'Hinge & Calf'), 'sets-repout');
-    expect(hinge.members.find((m) => m.ex === 'rdl').lastRoundNote).toBeUndefined();
-    expect(hinge.members.find((m) => m.ex === 'db-calf-raise').lastRoundNote).toMatch(/LAST SET/);
-    // Legs & Back is the rear-foot split squat and the lat pulldown — only the
-    // pulldown reps out
-    const legs = applyPieceFormat(pieceIn('d40-c1', 'Legs & Back'), 'sets-repout');
-    expect(legs.members.map((m) => m.ex)).toEqual(['rfe-split-squat', 'lat-pulldown']);
-    expect(legs.members.find((m) => m.ex === 'rfe-split-squat').lastRoundNote).toBeUndefined();
-    expect(legs.members.find((m) => m.ex === 'lat-pulldown').lastRoundNote).toMatch(/LAST SET/);
-    // Friday's Dips, Pull-Ups & Calves: the ring dip fails at the shoulder
-    // (banned); the pull-up and the calf raise (2026-11-10, in for the cable
-    // curl) both fail safely and rep out
-    const dpc = applyPieceFormat(pieceIn('d40-c1', 'Dips, Pull-Ups & Calves'), 'sets-repout');
-    expect(dpc.members.map((m) => m.ex)).toEqual(['ring-dip', 'pull-up-bw', 'db-calf-raise']);
-    expect(dpc.members.find((m) => m.ex === 'ring-dip').lastRoundNote).toBeUndefined();
-    expect(dpc.members.find((m) => m.ex === 'db-calf-raise').lastRoundNote).toMatch(/LAST SET/);
-    expect(dpc.members.find((m) => m.ex === 'pull-up-bw').lastRoundNote).toMatch(/LAST SET/);
-    expect(dpc.members.some((m) => m.ex === 'rdl')).toBe(false);
-    // Wednesday: the DB split squat is banned now (round 4), the curl reps out
-    const ss = applyPieceFormat(pieceIn('d40-b1', 'Split Squat & Curl'), 'sets-repout');
-    expect(ss.members.find((m) => m.ex === 'db-split-squat').lastRoundNote).toBeUndefined();
-    expect(ss.members.find((m) => m.ex === 'cable-leg-curl').lastRoundNote).toMatch(/LAST SET/);
+    const legs = applyPieceFormat(pieceIn('d40-c1', 'Legs & Push-Ups'), 'sets-repout');
+    expect(legs.members.map((m) => m.ex)).toEqual(['db-front-rack-lunge', 'elevated-pushup']);
+    expect(legs.members.find((m) => m.ex === 'db-front-rack-lunge').lastRoundNote).toBeUndefined();
+    expect(legs.members.find((m) => m.ex === 'elevated-pushup').lastRoundNote).toMatch(/LAST SET/);
+    // Monday's hinge and Wednesday's step-ups never meet a rep-out week
+    expect(pieceIn('d40-a1', 'Hinge').formats).toBeUndefined();
+    expect(formatsFor(pieceIn('d40-b1', 'Step-Up & Curl'))).not.toContain('sets-repout');
     // and it reaches the queue on the last round only
-    const q = buildStepQueue({ id: 'x', blocks: [hinge] });
-    const calves = q.filter((s) => s.exId === 'db-calf-raise' && s.countsAsSet);
-    expect(calves.map((s) => /LAST SET/.test(s.cueNote || ''))).toEqual([
+    const q = buildStepQueue({ id: 'x', blocks: [legs] });
+    const push = q.filter((s) => s.exId === 'elevated-pushup' && s.countsAsSet);
+    expect(push.map((s) => /LAST SET/.test(s.cueNote || ''))).toEqual([
       false,
       false,
       true,
@@ -829,39 +842,44 @@ describe('format rotation', () => {
   // THE SUPERSET TARGET (2026-10-09): superset sets earn a load target and
   // log real reps, read against the last session of the SAME week type —
   // which only works if the step says what it is.
+  // 2026-12-02: read on Wednesday's step-ups (SETS in week 1, heavy in week
+  // 2) and Friday's push-ups (rep-out in week 2)
   it('superset sets are tagged for targets, heavy weeks say so', () => {
-    const a1 = getProgramSession('d40-a1');
-    const sets = buildStepQueue(applyFormats(a1, 1), {}, 0); // Wings: SETS
-    // Wings' loaded row
-    const lat = (q) => q.filter((s) => s.exId === 'chest-supported-row' && s.countsAsSet);
-    expect(lat(sets)).toHaveLength(3);
-    expect(lat(sets).every((s) => s.build && !s.heavy)).toBe(true);
-    // the heavy week, read on Friday's Legs & Back pulldown (week 2)
-    const heavy = buildStepQueue(applyFormats(getProgramSession('d40-c1'), 2), {}, 1);
-    const row = heavy.filter((s) => s.exId === 'lat-pulldown' && s.countsAsSet);
-    expect(row).toHaveLength(3);
-    expect(row.every((s) => s.build && s.heavy)).toBe(true);
-    expect(row[0].reps).toBe('7'); // 10 × 0.7
-    // Friday's pinned cable curl never goes heavy
-    for (const s of heavy.filter((x) => x.exId === 'cable-leg-curl' && x.kind === 'work')) {
-      expect(s.heavy, s.exId).toBeUndefined();
+    const b1 = getProgramSession('d40-b1');
+    const sets = buildStepQueue(applyFormats(b1, 1), {}, 0); // SETS
+    const step = (q) => q.filter((s) => s.exId === 'box-step-up' && s.countsAsSet);
+    expect(step(sets)).toHaveLength(3);
+    expect(step(sets).every((s) => s.build && !s.heavy)).toBe(true);
+    // the heavy week, read on Wednesday's step-up (week 4: Heavy Step-Ups)
+    const heavy = buildStepQueue(applyFormats(b1, 4), {}, 3);
+    const up = heavy.filter((s) => s.exId === 'box-step-up' && s.countsAsSet);
+    expect(up).toHaveLength(3);
+    expect(up.every((s) => s.build && s.heavy)).toBe(true);
+    expect(up[0].reps).toBe('6/leg'); // 8/leg × 0.7
+    // Friday's bodyweight push-up never goes heavy, in any week
+    const c1 = getProgramSession('d40-c1');
+    for (let w = 1; w <= 12; w++) {
+      const q = buildStepQueue(applyFormats(c1, w), {}, w - 1);
+      for (const s of q.filter((x) => ['elevated-pushup', 'hand-release-pushup', 'diamond-pushup'].includes(x.exId) && x.kind === 'work')) {
+        expect(s.heavy, `wk${w}`).toBeUndefined();
+      }
     }
     // the warm-up is never a working set
     const warm = sets.filter((s) => s.warmup && s.kind === 'work');
     expect(warm.length).toBeGreaterThan(0);
     expect(warm.every((s) => !s.build && s.countsAsSet === false)).toBe(true);
     // a rep-out week is still a target week — the last round just keeps going
-    // (read on the push-up — the banned row never reps out)
-    const ro = buildStepQueue(applyFormats(a1, 3), {}, 0); // Wings: LAST SET MAX
-    const roLat = ro.filter((s) => s.exId === 'elevated-pushup' && s.countsAsSet);
-    expect(roLat.every((s) => s.build && !s.heavy)).toBe(true);
-    expect(roLat.map((s) => /LAST SET/.test(s.cueNote || ''))).toEqual([
+    // (read on the push-up — the banned lunge never reps out)
+    const ro = buildStepQueue(applyFormats(c1, 3), {}, 2); // LAST SET MAX (Lunge & Release)
+    const roPush = ro.filter((s) => s.exId === 'hand-release-pushup' && s.countsAsSet);
+    expect(roPush.every((s) => s.build && !s.heavy)).toBe(true);
+    expect(roPush.map((s) => /LAST SET/.test(s.cueNote || ''))).toEqual([
       false,
       false,
       true,
     ]);
     // and the last round says MAX SET — the estimate budgets it longer
-    expect(roLat.map((s) => !!s.maxSet)).toEqual([false, false, true]);
+    expect(roPush.map((s) => !!s.maxSet)).toEqual([false, false, true]);
   });
 
   // HONEST MINUTES (2026-10-09): a paced set is estimated at its own tempo,
@@ -901,10 +919,11 @@ describe('format rotation', () => {
     expect(one('lat-pulldown', '10', NOTE) - one('lat-pulldown', '10')).toBe(5 * 4);
     // an unpaced push-up: the 35 s floor + 15
     expect(one('push-up', '15', NOTE) - one('push-up', '15')).toBe(15);
-    // and the whole rep-out week costs more than the plain one on Monday
-    const a1 = getProgramSession('d40-a1');
-    expect(estimateSessionSecs(applyFormats(a1, 3), 2)).toBeGreaterThan(
-      estimateSessionSecs(applyFormats(a1, 1), 2),
+    // and the rep-out week costs more than the same piece served plain
+    // (2026-12-02: Friday's Lunge & Release, week 3 of the loop)
+    const c1 = getProgramSession('d40-c1');
+    expect(estimateSessionSecs(applyFormats(c1, 3), 2)).toBeGreaterThan(
+      estimateSessionSecs(c1, 2),
     );
   });
 
@@ -927,12 +946,14 @@ describe('format rotation', () => {
     });
     expect(q.filter((st) => st.changeover)).toHaveLength(1);
     expect(q[0].changeover).toBe(45);
-    // the real days declare them: the anchor's bar-loading minute, every
-    // superset's walk, Wednesday's Power set-up, Monday's RDL ramp
+    // the real days declare them: the anchor's set-up minute and every
+    // piece's walk (2026-12-02: ≥30 s now — Tuesday's pulley is rigged
+    // during the dips); Saturday, with no anchor, the walk out to the lines
+    // and back in to the bench
     for (const s of DENSITY40_SESSIONS) {
       const q2 = buildStepQueue(s);
       const total = q2.reduce((t, st) => t + (st.changeover || 0), 0);
-      expect(total, s.id).toBeGreaterThanOrEqual(60 + 45);
+      expect(total, s.id).toBeGreaterThanOrEqual(s.noAnchor ? 60 : 60 + 30);
     }
     const mon = buildStepQueue(getProgramSession('d40-a1'));
     const rampStep = mon.find((st) => st.phase === 'RAMP');
@@ -947,7 +968,8 @@ describe('format rotation', () => {
     const ft = applyPieceFormat(wings, 'fortime');
     expect(ft.mode).toBe('fortime');
     const q = buildStepQueue({ id: 'x', blocks: [ft] });
-    expect(q.filter((s) => s.countsAsSet)).toHaveLength(9); // 3 members × 3 rounds
+    // 2 members × 3 rounds (2026-12-02: the pull-aparts left Wings)
+    expect(q.filter((s) => s.countsAsSet)).toHaveLength(6);
     expect(q.every((s) => s.kind !== 'rest')).toBe(true); // no prescribed rest
     expect(q.find((s) => s.kind === 'work').piece).toBe('Wings');
   });
@@ -1011,10 +1033,12 @@ describe('weekly rep steps', () => {
     }
   });
 
-  it('steps Friday\'s ring dips by week, inside the superset, sets unchanged', () => {
+  // 2026-12-02: the dips left Friday's superset to open Tuesday — the same
+  // weekly climb, as the anchor
+  it('steps Tuesday\'s ring dips by week, on the anchor, sets unchanged', () => {
     const dips = (w) =>
-      buildStepQueue(applyFormats(getProgramSession('d40-c1'), w)).filter(
-        (s) => s.exId === 'ring-dip' && s.countsAsSet,
+      buildStepQueue(applyFormats(getProgramSession('d40-tue'), w)).filter(
+        (s) => s.exId === 'ring-dip' && s.countsAsSet && !s.pair,
       );
     const reps = Array.from({ length: 12 }, (_, i) => dips(i + 1)[0].reps);
     expect(reps).toEqual(['5', '5', '6', '6', '6', '7', '7', '7', '8', '8', '8', '8']);
@@ -1025,115 +1049,98 @@ describe('weekly rep steps', () => {
     const at = (w) => anchorSets(w)[0].reps;
     expect(at(13)).toBe(at(1));
     expect(at(14)).toBe(at(2));
-    // the Wings pulldown has no weekReps — every week serves its own 10
-    // (or its heavy-week 7), never a stepped number
+    // Tuesday's pulldown has no weekReps — every week serves its own 10,
+    // never a stepped number (2026-12-02: it was Wings' / Friday's)
     for (const w of [1, 3, 4]) {
-      const pd = buildStepQueue(applyFormats(getProgramSession('d40-a1'), w)).filter(
+      const pd = buildStepQueue(applyFormats(getProgramSession('d40-tue'), w)).filter(
         (s) => s.exId === 'lat-pulldown' && s.countsAsSet,
       );
+      expect(pd, `wk${w}`).toHaveLength(3);
       expect(pd.every((s) => s.reps === '10'), `wk${w}`).toBe(true);
     }
   });
 });
 
-// ── THE EMOM DAY (his ask: "a day in a week where it's still a full EMOM like
-// before … constantly varied, as long as we hit everything") ───────────────
-describe('the EMOM day', () => {
-  it('from week 2, one lift day a week — Mon, Wed, Fri in turn', () => {
-    const days = Array.from({ length: 12 }, (_, i) =>
-      ['d40-a1', 'd40-b1', 'd40-c1'].filter((id) => isEmomDay(id, i + 1)),
+// ── THE FOUR-WEEK LOOP (2026-12-02, his ask: "try not to repeat any workout
+// for 1 month … BUT it still hits my goals") ────────────────────────────────
+// It replaced the EMOM day (2026-10-10), which reshaped one day's supersets a
+// week: every lift day now serves four different pieces a month, an EMOM
+// week among them, and the same four come back the next month to beat.
+describe('the four-week loop', () => {
+  const lift = DENSITY40_SESSIONS.filter((s) => !s.noAnchor);
+  const served = (s, w) =>
+    buildStepQueue(applyFormats(applyPhase(s, phaseOf(w)), w), phaseSwaps(phaseOf(w)), w - 1);
+  const work = (q) =>
+    q
+      .filter((st) => st.kind === 'work' && !st.warmup && st.piece !== 'The Anchor' && st.phase !== 'RAMP')
+      .map((st) => `${st.exId}|${st.reps ?? st.secs}|${st.piece}|${st.pieceFormat}`)
+      .join(',');
+
+  it('no lift day repeats its workout inside a month, and its anchor never changes', () => {
+    for (const s of lift) {
+      for (let m = 0; m < BLOCK_WEEKS / 4; m++) {
+        const weeks = [1, 2, 3, 4].map((i) => m * 4 + i);
+        expect(new Set(weeks.map((w) => work(served(s, w)))).size, `${s.id} month ${m + 1}`).toBe(4);
+        const anchors = new Set(
+          weeks.map((w) => served(s, w).find((st) => st.piece === 'The Anchor' && st.countsAsSet)?.exId),
+        );
+        expect(anchors.size, `${s.id} month ${m + 1}`).toBe(1);
+      }
+    }
+  });
+
+  it('week 1 is the program he already knows: version A is the old piece', () => {
+    const first = (id) =>
+      getProgramSession(id).blocks.find((b) => b.rotate?.length === 4 && b.rotate[0]?.isPiece)
+        .rotate[0].name;
+    expect(['d40-a1', 'd40-tue', 'd40-b1', 'd40-thu', 'd40-c1'].map(first)).toEqual([
+      'Wings',
+      'Upper EMOM',
+      'Step-Up & Curl',
+      'Back EMOM',
+      'Legs & Push-Ups',
+    ]);
+  });
+
+  it('the overlay is gone: a SETS piece stays SETS in every week', () => {
+    for (let week = 1; week <= 12; week++) {
+      for (const s of lift) {
+        const shaped = applyFormats(s, week);
+        for (const b of shaped.blocks.flatMap((x) => x.rotate || [x])) {
+          expect(b?.emomDay, `${s.id} wk${week} ${b?.name}`).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it('the for-time weeks hold only movements that may go unpaced', () => {
+    const pieces = DENSITY40_SESSIONS.flatMap((s) =>
+      s.blocks.flatMap((b) => b.rotate || [b]).filter((b) => b?.mode === 'fortime'),
     );
-    expect(days[0]).toEqual([]); // week 1 is plain everywhere
-    for (let w = 2; w <= 12; w++) {
-      expect(days[w - 1], `wk${w}`).toEqual([['d40-a1', 'd40-b1', 'd40-c1'][(w - 2) % 3]]);
-    }
-    expect(isEmomDay('d40-a1', null)).toBe(false);
-    expect(isEmomDay('daily', 2)).toBe(false);
-  });
-
-  it('runs every working superset as an EMOM — same exercises, same sets', () => {
-    for (const [id, week] of [['d40-a1', 2], ['d40-b1', 3], ['d40-c1', 4]]) {
-      const base = getProgramSession(id);
-      const plain = applyFormats(base, 1);
-      const emom = applyFormats(base, week);
-      const pieces = (s) =>
-        s.blocks.flatMap((b) => b.rotate || [b]).filter((b) => b?.isPiece && !b.warmup && !b.anchor);
-      for (const b of pieces(emom).filter((x) => x.members && !x.ballistic)) {
-        expect(b, `${id} ${b.name}`).toMatchObject({
-          mode: 'emom',
-          formatLabel: expect.stringMatching(/^EMOM( · HEAVY)?$/),
-          intervalSecs: 60,
-          emomDay: true,
-        });
-        for (const k of ['formats', 'formatOffset', 'restSecs', 'betweenSecs']) {
-          expect(b[k], `${id} ${b.name} ${k}`).toBeUndefined();
-        }
-        for (const m of b.members) {
-          expect(m.lastRoundNote, `${id} ${m.ex}`).toBeUndefined();
-          // heavy only when the EMOM day lands on the piece's heavy week
-          if (b.formatLabel === 'EMOM') expect(m.heavy, `${id} ${m.ex}`).toBeUndefined();
-          // a per-leg / per-side minute gets 90 s, the rest the block's 60
-          expect(m.intervalSecs, `${id} ${m.ex}`).toBe(
-            /\/(leg|side|arm)/.test(String(m.reps)) ? 90 : undefined,
-          );
-        }
+    expect(pieces.map((b) => b.name).sort()).toEqual(['Back For Time', 'Upper For Time']);
+    for (const b of pieces) {
+      for (const m of b.members.flatMap((x) => [x, ...(x.alts || [])])) {
+        expect(OPEN_PACE_BANNED, `${b.name} ${m.ex}`).not.toContain(m.ex);
       }
-      // the set count per movement is identical to the plain week
-      const tally = (s) => {
-        const t = {};
-        for (const st of buildStepQueue(s, {}, week - 1)) {
-          if (st.kind === 'work' && st.countsAsSet) t[st.exId] = (t[st.exId] || 0) + 1;
-        }
-        return t;
-      };
-      const t1 = tally(plain);
-      const tw = tally(emom);
-      for (const ex of Object.keys(t1).filter((x) => !['pull-up-bw', 'ring-dip'].includes(x))) {
-        expect(tw[ex], `${id} ${ex}`).toBe(t1[ex]);
-      }
-      // the anchor and the warm-up are untouched
-      const anchor = (s) => s.blocks.flatMap((b) => b.rotate || [b]).find((b) => b?.anchor);
-      expect(anchor(emom).mode).toBe('emom');
-      expect(anchor(emom).emomDay).toBeUndefined();
-      // QA round: the EMOM day's sets are real working sets — tagged `build`
-      // (they log the confirmed reps and earn targets), never "no yardstick"
-      const q = buildStepQueue(emom, {}, week - 1);
-      const ed = q.filter(
-        (st) =>
-          st.emom &&
-          st.piece &&
-          !st.anchor &&
-          !st.pair &&
-          st.countsAsSet &&
-          pieces(emom).some((b) => b.emomDay && b.name === st.piece),
-      );
-      expect(ed.length, id).toBeGreaterThan(0);
-      expect(ed.every((st) => st.build), id).toBe(true);
-      expect(ed.some((st) => st.noYardstick), id).toBe(false);
     }
   });
 
-  it('the per-leg minute is 90 s on the clock, the label and the overview', () => {
-    // Wednesday week 3: Split Squat & Curl = 8/leg split squat (90 s) +
-    // 8/leg cable curl (90 s), three rounds → 9 min
-    const wed = applyFormats(getProgramSession('d40-b1'), 3);
-    const q = buildStepQueue(wed, {}, 2).filter((st) => st.piece === 'Split Squat & Curl');
-    expect(q.map((st) => st.secs)).toEqual([90, 90, 90, 90, 90, 90]);
-    expect(q[0].pieceFormat).toMatch(/^EMOM( · HEAVY)? 9$/);
-    const row = sessionOverview(wed, {}, 2).find((r) => r.title === 'Split Squat & Curl');
-    expect(row.detail).toMatch(/^EMOM( · HEAVY)? 9 · 3 rounds/);
-  });
-
-  // the RDL keeps its rest floor on the EMOM day: start to start it comes
-  // round after its own minute AND the calf raise's 90 s
-  it('spine-loaded sets stay at least 2:30 apart on every EMOM day', () => {
-    const SPINE = ['rdl', 'front-squat', 'rfe-split-squat', 'db-split-squat'];
-    for (let week = 2; week <= 12; week++) {
+  // the RDL, the front squat and every loaded lunge keep their 2:30 floor in
+  // every week of the loop, the per-leg minutes included
+  it('spine-loaded sets stay at least 2:30 apart in every week', () => {
+    const SPINE = [
+      'rdl',
+      'front-squat',
+      'rfe-split-squat',
+      'db-split-squat',
+      'db-front-rack-lunge',
+      'db-reverse-lunge',
+    ];
+    for (let week = 1; week <= 12; week++) {
       for (const s of DENSITY40_SESSIONS) {
-        if (!isEmomDay(s.id, week)) continue;
         const last = new Map();
         let t = 0;
-        for (const st of buildStepQueue(applyFormats(s, week), {}, week - 1)) {
+        for (const st of served(s, week)) {
           if (st.kind === 'work' && SPINE.includes(st.exId) && st.phase !== 'RAMP') {
             if (last.has(st.exId)) {
               expect(t - last.get(st.exId), `${s.id} wk${week} ${st.exId}`).toBeGreaterThanOrEqual(150);
@@ -1145,23 +1152,14 @@ describe('the EMOM day', () => {
       }
     }
   });
-});
 
-describe('the EMOM day keeps the heavy week', () => {
-  // the rotation lands on Wings' and the split squats' heavy weeks — the
-  // EMOM day must deliver them as EMOM · HEAVY, never silently drop them
-  it('Wings (Mon wk 2) and Split Squat & Curl (Wed wk 3) go EMOM · HEAVY', () => {
-    for (const [id, week, name] of [
-      ['d40-a1', 2, 'Wings'],
-      ['d40-b1', 3, 'Split Squat & Curl'],
-    ]) {
-      expect(isEmomDay(id, week)).toBe(true);
-      const b = applyFormats(getProgramSession(id), week)
-        .blocks.flatMap((x) => x.rotate || [x])
-        .find((x) => x?.name === name);
-      expect(b.mode).toBe('emom');
-      expect(b.formatLabel).toBe('EMOM · HEAVY');
-      expect(b.members.some((m) => m.heavy)).toBe(true);
+  it('Heavy Step-Ups (Wed wk 4, 8, 12) is the heavy week, and its metcon is never the thrusters', () => {
+    for (const week of [4, 8, 12]) {
+      const q = served(getProgramSession('d40-b1'), week);
+      const ups = q.filter((st) => st.exId === 'box-step-up' && st.countsAsSet);
+      expect(ups.map((st) => st.reps), `wk${week}`).toEqual(['6/leg', '6/leg', '6/leg']);
+      expect(ups.every((st) => st.heavy), `wk${week}`).toBe(true);
+      expect(q.some((st) => st.exId === 'db-thruster'), `wk${week}`).toBe(false);
     }
   });
 });

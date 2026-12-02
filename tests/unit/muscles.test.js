@@ -104,8 +104,12 @@ describe('new movements (2026-10-10)', () => {
     // Calves 8 → 6 on 2026-10-20: twice a week (Monday's Hinge & Calf and,
     // since Thursday became a rest day on 2026-11-10, Friday). Hams 8 → 7 the
     // same day: Friday's leg curl gave its seat to the calves.
-    expect(TARGETS.calves).toBe(6);
-    expect(TARGETS.hams).toBe(7);
+    // 2026-12-02 (his call): the calf raises left with the "singular
+    // movements" — calves are expected-low now (jumps, pogos and suicides
+    // train them uncounted) — and hams 7 → 6 when the power cleans left.
+    expect(TARGETS.calves).toBeUndefined();
+    expect(EXPECTED_LOW.has('calves')).toBe(true);
+    expect(TARGETS.hams).toBe(6);
   });
 
   // round 3: the triangle's floors rose — lats with Monday's five pull-up
@@ -128,16 +132,22 @@ describe('new movements (2026-10-10)', () => {
 
   // round 6: the obliques' real dose is the daily side-core medicine the
   // tally excludes, so a low tally there is expected, not a gap
+  // 2026-12-02: the calves join them — their work is the uncounted jumping
   it('the obliques join the front delts as expected-low', () => {
-    expect([...EXPECTED_LOW].sort()).toEqual(['frontdelt', 'obliques']);
+    expect([...EXPECTED_LOW].sort()).toEqual([
+      'calves',
+      'frontdelt',
+      'obliques',
+    ]);
   });
 
   // 2026-11-10 (five days, three sets): the triangle sits at 10, the bottom
   // of the productive band — what the five-day week delivers
-  it('the triangle carries its five-day floors', () => {
-    expect(TARGETS.lats).toBe(10);
-    expect(TARGETS.chest).toBe(10);
-    expect(TARGETS.sidedelt).toBe(10);
+  // 2026-12-02 (six 30-minute days, his "build up my upper volume"): 12
+  it('the triangle carries its six-day floors', () => {
+    expect(TARGETS.lats).toBe(12);
+    expect(TARGETS.chest).toBe(12);
+    expect(TARGETS.sidedelt).toBe(12);
   });
 });
 
