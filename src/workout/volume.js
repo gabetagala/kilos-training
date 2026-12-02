@@ -95,6 +95,20 @@ export const MUSCLE_MAP = {
   'power-pushup': { chest: 0.5, triceps: 0.5 },
   'broad-jump': {},
   'pogo-hop': {},
+  // THE TRAINING DAYS' TRUNK WORK (2026-12-02): the Back & Hips days became
+  // training days, so their core and back moves now sit in lift sessions and
+  // need an entry. Trunk endurance is back medicine, not a hypertrophy target
+  // here — nothing on the targets list is the trunk — so they count as
+  // nothing, the same way the rehab-day holds always did. The side plank
+  // keeps its obliques credit (obliques are EXPECTED_LOW).
+  'back-extension': {},
+  'bird-dog': {},
+  'hollow-hold': {},
+  'lying-leg-raise': {},
+  'mcgill-curlup': {},
+  'pallof-press': {},
+  // conditioning, like the sprint it replaced
+  suicide: {},
 };
 
 export const MEV = 4;
@@ -128,20 +142,26 @@ export const WASTEFUL = 30;
 //   arms and legs                         — 8
 //   support (upper back 7, hams 7, calves 6); rear delts keep the MEV floor
 // Growth per set is steepest at the low end, so this is the cheap part kept.
+// UPPER VOLUME UP (2026-12-02, his call: "build up my upper volume because
+// that's kinda like my goal" — six 30-minute days, Thursday filled). The
+// triangle rises to 12, arms to 10–12 and the upper back to 10, every one
+// still inside the productive 11–18 band where the week lands; legs hold at
+// 8. Hamstrings drop 7 → 6, agreed: Wednesday's power cleans left, and the
+// suicides train them in a way this tally doesn't count.
 export const TARGETS = {
-  lats: 10,
-  chest: 10,
-  sidedelt: 10,
-  biceps: 8,
-  triceps: 8,
+  lats: 12,
+  chest: 12,
+  sidedelt: 12,
+  biceps: 12,
+  triceps: 10,
   forearm: 8,
-  upperback: 7,
+  upperback: 10,
   quads: 8,
   glutes: 8,
-  // one RDL (Mon) and the cable curls (Wed); Saturday's sprints add the
+  // one RDL (Mon) and the cable curls (Wed); Saturday's suicides add the
   // uncounted rest
-  hams: 7,
-  // Mon + Fri
+  hams: 6,
+  // Monday's hinge and Thursday's pull-ups carry them in their rest
   calves: 6,
 };
 
@@ -167,4 +187,12 @@ export const HYPERTROPHY_EXEMPT = new Set(['sunday']);
 // volume target above must be provable without it.
 // 'sunday' joined 2026-11-10: the easy back session moved to Thursday, a rest
 // day, as an opt-in — the week's numbers never lean on it.
-export const OPTIONAL_SESSIONS = new Set(['wod', 'open-up', 'engine', 'sunday']);
+// 'night' joined 2026-12-02: Night Back is the evening's medicine, any night,
+// aimed at four — the week's numbers are proven without it.
+export const OPTIONAL_SESSIONS = new Set([
+  'wod',
+  'open-up',
+  'engine',
+  'sunday',
+  'night',
+]);

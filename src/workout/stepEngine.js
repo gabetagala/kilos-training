@@ -495,7 +495,10 @@ export function createStepEngine(exercises = {}) {
                       // QA: "ROUND 2 OF 5" after one build round read wrong);
                       // a cluster counts minutes — each one is a mini-set
                       `${block.cluster ? 'MIN' : 'SET'} ${round - (block.warmupRounds || 0)} OF ${block.rounds - (block.warmupRounds || 0)}`
-                    : `MIN ${minute} OF ${total} · ROUND ${round} OF ${block.rounds}`,
+                    : // a member with its OWN effort target keeps saying it on
+                      // a clock (2026-12-02: Monday's hinge went E3M and its
+                      // "2–3 LEFT" — the back's margin — must not go quiet)
+                      `${r.effort ? `${r.effort} · ` : ''}MIN ${minute} OF ${total} · ROUND ${round} OF ${block.rounds}`,
               reps: warm ? r.warmupReps || 'build' : (ladderReps ?? r.reps),
               // timed members (carries) work part of the interval, not all of it
               workSecs: r.secs,

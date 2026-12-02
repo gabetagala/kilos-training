@@ -58,6 +58,7 @@ export const MUSCLE_ALIASES = {
   'Reverse Lunge': 'Legs',
   'High Knees': 'Legs',
   Sprint: 'Legs',
+  Suicides: 'Legs',
   'Cable Leg Curl': 'Legs',
   'Skater Bound': 'Legs',
   // BLOCK-01 benchmark movements

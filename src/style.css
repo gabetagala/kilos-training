@@ -7283,6 +7283,15 @@ body {
   color: var(--grey);
   flex-shrink: 0;
 }
+/* the rain swap's "today only" line under the options */
+.rps-note {
+  font-family: "Space Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--grey);
+  padding-top: var(--s-3);
+}
 
 /* ── Sunday check-in — waist + weight, measurement only ── */
 .ci-card {

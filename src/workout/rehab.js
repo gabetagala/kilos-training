@@ -4,6 +4,19 @@ import {
   PROGRAM_EXERCISES,
   STRETCH_BLOCKS,
 } from './program.js';
+import {
+  BACK_EXTENSION,
+  bird,
+  CORE_CAP,
+  CORE_PRIMER,
+  FARMER_CARRY,
+  HOLD,
+  hollow,
+  LEG_RAISE,
+  PALLOF,
+  SUITCASE_CARRY,
+  side,
+} from './coreBlocks.js';
 import { createStepEngine } from './stepEngine.js';
 
 // Rehab program + guided-session step engine — pure, no DOM, no storage.
@@ -747,21 +760,6 @@ const TOPPERS = [
   },
 ];
 
-// ── THE McGILL PRIMER ───────────────────────────────────────────────────────
-// 2026-10-10 (physio QA): the Big 3 moved from the END of the session — where
-// bracing was practised tired, after the finisher — to the MIDDLE, right
-// before the back extension: one set of each at its own protocol (10 s holds,
-// 3 s re-brace), every Back & Hips day and Sunday. It primes; it doesn't cap.
-const CORE_CAP = (ex, extra = {}) => ({
-  ex,
-  mode: 'reps',
-  repScheme: [4],
-  holdSecs: 10,
-  resetSecs: 3,
-  restSecs: 15,
-  ...extra,
-});
-
 // SATURDAY'S SPRINTS (2026-10-10, his ask: "conditioning — weekly sprints";
 // shaped by the sprint QA). Every Saturday after the openers and the primer:
 // a REAL sprint warm-up (drills, then strides at 70% and 80%), then short
@@ -818,100 +816,6 @@ const SPRINTS = (w) => {
   };
 };
 
-// ANTI-ROTATION (his "something core focused"): Sunday 2 × 8 a side with a
-// three-second hold (ten a side in phase 3); Tuesday one set of 8 — its
-// minutes already hold two McGill sets.
-const PALLOF = {
-  // a short / amber day keeps the McGill primer and lets this sit out
-  cast: true,
-  ex: 'pallof-press',
-  mode: 'tempo',
-  sets: 2,
-  reps: 8,
-  phaseBlockReps: { 3: 10 },
-  perSide: true,
-  switchSecs: 8,
-  restSecs: 20,
-  tempo: [
-    ['PRESS', 1],
-    ['HOLD', 3],
-    ['BACK', 1],
-  ],
-};
-
-// THE CORE HOLDS (2026-10-20, his ask: "longer holds instead of chopped",
-// the hollow hold in for the curl-up, "harder"). Straight holds, and they get
-// harder by POSITION, not by an ever-longer clock (review: hollow and bird dog
-// cap at 30 s, the side plank at 45 s): phase 2 straightens the hollow and
-// stacks the side plank, phase 3 goes straight-leg arms-overhead, raises the
-// top leg, adds squares to the bird dog.
-//   Tue      the full version (3 hollow, 2 side plank, 2 bird dog)
-//   Thu, Sun one set of each (Sunday is the rest day, a day after Saturday)
-//   Sat      a short PRIMER before the sprints: switch the trunk on, don't
-//            tire it — the carries and leg raises do Saturday's core work
-// A stiff morning eases every hold to its McGill 10-second version
-// (`amberBlock`); "up under 1 hr" does the same for the hollow hold
-// (`morning`), the one hold with the low back flattened.
-const HOLD = (ex, sets, holdSecs, phaseHoldSecs, extra = {}) => ({
-  ex,
-  mode: 'hold',
-  sets,
-  holdSecs,
-  ...(phaseHoldSecs ? { phaseHoldSecs } : {}),
-  restSecs: 20,
-  phase: 'HOLD',
-  ...extra,
-});
-const HOLLOW_NOTES = {
-  note: 'Knees bent, arms by your sides.',
-  phaseNote: {
-    2: 'Legs straighter now: as straight as the low back stays flat.',
-    3: 'Legs straight, arms overhead.',
-  },
-};
-const SIDE_NOTES = {
-  note: 'Feet staggered, hips tall.',
-  phaseNote: { 2: 'Feet stacked.', 3: 'Feet stacked, top leg raised.' },
-};
-const BIRD_NOTES = {
-  note: 'Reach long and hold still.',
-  phaseNote: {
-    2: 'Hold, then draw three small squares with the hand and the foot.',
-    3: 'Slower squares, with a light wrist or ankle weight if you have one.',
-  },
-};
-const SIDE_AMBER = CORE_CAP('side-plank', {
-  repScheme: [3],
-  perSide: true,
-  switchSecs: 8,
-});
-const BIRD_AMBER = CORE_CAP('bird-dog', {
-  repScheme: [3],
-  perSide: true,
-  switchSecs: 8,
-});
-const hollow = (sets, secs, phaseSecs, amber) =>
-  HOLD('hollow-hold', sets, secs, phaseSecs, {
-    ...HOLLOW_NOTES,
-    amberBlock: amber,
-    morning: true,
-  });
-const side = (sets, secs, phaseSecs) =>
-  HOLD('side-plank', sets, secs, phaseSecs, {
-    ...SIDE_NOTES,
-    perSide: true,
-    switchSecs: 8,
-    restSecs: 15,
-    amberBlock: SIDE_AMBER,
-  });
-const bird = (sets, secs, phaseSecs) =>
-  HOLD('bird-dog', sets, secs, phaseSecs, {
-    ...BIRD_NOTES,
-    perSide: true,
-    switchSecs: 5,
-    restSecs: 10,
-    amberBlock: BIRD_AMBER,
-  });
 const CORE_FULL = [
   // 30 s from week 1 (2026-10-21, his ask: "longer duration, better hit") —
   // already the cap, so these two get harder by position alone
@@ -924,35 +828,6 @@ const CORE_LONG = [
   side(1, 45, null),
   bird(1, 30, null),
 ];
-const PRIMER =
-  'A primer: switch the trunk on, don’t tire it. The sprints come next.';
-const CORE_PRIMER = [
-  {
-    ...hollow(1, 15, null, CORE_CAP('mcgill-curlup')),
-    note: PRIMER,
-    phaseNote: undefined,
-  },
-  { ...side(1, 20, null), note: PRIMER, phaseNote: undefined },
-  { ...bird(1, 15, null), note: PRIMER, phaseNote: undefined },
-];
-// leg raises, Tue and Sat (his ask; the cable crunch left out for the disc).
-// Knees bent to start, stopping before the tailbone lifts, three seconds
-// down; harder by straightening the legs, never past 12 reps.
-const LEG_RAISE = {
-  ex: 'lying-leg-raise',
-  mode: 'lift',
-  sets: 3,
-  reps: '10',
-  phaseBlockReps: { 2: '12', 3: '12' },
-  note: 'Knees bent, three seconds down.',
-  phaseNote: {
-    2: 'Legs straighter now, three seconds down.',
-    3: 'Legs straight, three seconds down, stopping before the tailbone lifts.',
-  },
-  logWeight: false,
-  restSecs: 30,
-};
-
 // ── THE BACK & HIPS SHAPE (2026-10-10, his ask + physio QA) ─────────────────
 // OPEN → BRACE → CONTRACT → FOLD. The hip and thoracic openers first (his
 // "openings before contraction"), the McGill primer, the back extension —
@@ -1026,43 +901,6 @@ const CLOSERS = [
     note: 'Then stand, walk a minute and do a few gentle standing back-bends before you lift anything — the baby included.',
   },
 ];
-
-// BACK EXTENSIONS (physio QA, major): 40 reps to a burn four days a week —
-// rest day included — never let the extensors recover. They ran Thu + Sat
-// until 2026-11-10, when Thursday became a rest day: now SATURDAY ONLY. It
-// can't move to Tuesday — never the morning after the RDL. A number at your
-// pace, no count and no clock (2026-10-21, his call: "just tell me how
-// many"); an amber morning, or the morning rule, serves the hold instead.
-const EXT_HOLD = {
-  cue: 'Hips on the bench end, ankles pinned, lift to straight and STAY there — glutes tight, ribs down, breathe. Never past straight.',
-  how: 'No reps — hold level with the floor for the clock. Shaking is fine; the low back rounding ends the set.',
-};
-const BACK_EXTENSION_HOLD = (holdSecs, sets = 3) => ({
-  ex: 'back-extension',
-  mode: 'hold',
-  sets,
-  holdSecs,
-  restSecs: 30,
-  phase: 'HOLD',
-  ...EXT_HOLD,
-});
-const BACK_EXTENSION = {
-  ex: 'back-extension',
-  mode: 'lift',
-  sets: 3,
-  reps: '12',
-  // it progresses (round-3 physio QA): 12 → 14 → 15 by phase
-  phaseBlockReps: { 2: '14', 3: '15' },
-  logWeight: false,
-  note: 'Lift to straight, never past it. Your pace.',
-  estSecs: 45,
-  restSecs: 45,
-  amberBlock: BACK_EXTENSION_HOLD(20),
-  changeoverSecs: 30, // Saturday: back inside from the sprints
-  // the morning rule holds instead of repping (round-5 physio QA: 3 × 12–15
-  // from a hinged bottom is the bend the rule exists to avoid)
-  morning: true,
-};
 
 // A slot that serves different things on different rehab days. The calendar
 // index is (w−1)·4 + k (Tue k=0, Sat 2 — k=1 was Thursday, a rest day since
@@ -1160,6 +998,41 @@ const SUNDAY_CAST = ['hip-flexor-lift', 'side-hip-adduction'].map((ex) => ({
 
 export const REHAB_SESSIONS = [
   {
+    // NIGHT BACK (2026-12-02, his ask: "break down my rehab … I can easily
+    // do it later at night"). The Back & Hips days became training days; the
+    // medicine they carried is this — one fixed floor routine, same order
+    // every time, no gear, for any night (the app aims at four a week and
+    // counts them). Weekly at four nights it is MORE of every opener, hold and
+    // fold than the two Back & Hips days gave; Tuesday keeps the Pallof press,
+    // Saturday the back extensions, carries and leg raises.
+    // Night is the right time for the folds: the discs are at their least
+    // hydrated, so the morning rule has nothing to guard.
+    id: 'night',
+    name: 'Night Back',
+    freq: 'Any night · aim for 4',
+    blurb:
+      'The back program at night: t-spine reach, couch stretch, hip rotation holds, hollow hold, side plank, bird dog, this phase’s side-hip move, then the two forward folds. Floor only, same order every time. Nothing here needs recovery — a skipped night costs nothing.',
+    blocks: [
+      // six slow reaches a side (ten on the old Back & Hips days, twice a
+      // week — at four nights this is more)
+      { ...OPENERS[0], reps: 6 },
+      { ...COUCH, holdSecs: 45 },
+      // both positions: ankle up, then knee up too
+      OPENERS[2],
+      hollow(1, 30, null, CORE_CAP('mcgill-curlup')),
+      side(1, 30, null),
+      bird(1, 30, null),
+      // the side-hip move, one per PHASE (round-3 physio QA: a weekly
+      // rotation met each move too few times to learn it) — side-lying
+      // abduction, then the QL plank, then the hip airplane
+      {
+        cast: true,
+        rotate: Array.from({ length: 12 }, (_, w) => SAT_CAST[Math.floor(w / 4) % 3]),
+      },
+      ...CLOSERS,
+    ],
+  },
+  {
     // REWORKED 2026-10-10 (physio + coach QA). Tue/Sat share the openers,
     // the McGill primer and the folds; the day-specific work closes it: Tue
     // core + arms + laterals, Sat sprints + back extension + supporting move +
@@ -1255,16 +1128,8 @@ export const REHAB_SESSIONS = [
       {
         finisher: true,
         rotate: byDay({
-          2: {
-            ex: 'farmer-carry',
-            mode: 'hold',
-            // two two-hand sets, then one suitcase set a side (round 5)
-            sets: 2,
-            holdSecs: 40,
-            restSecs: 40,
-            phase: 'CARRY',
-            note: 'Short quick steps. Tall for all 40 s? Heavier DBs next time.',
-          },
+          // two two-hand sets, then one suitcase set a side (round 5)
+          2: FARMER_CARRY,
         }),
       },
       // ONE HAND, EACH SIDE (round-5 physio QA): with a double curve the
@@ -1272,17 +1137,7 @@ export const REHAB_SESSIONS = [
       {
         finisher: true,
         rotate: byDay({
-          2: {
-            ex: 'suitcase-carry',
-            mode: 'hold',
-            sets: 1,
-            holdSecs: 40,
-            perSide: true,
-            switchSecs: 30,
-            restSecs: 40,
-            phase: 'CARRY',
-            note: 'Short quick steps; switch hands when the app says.',
-          },
+          2: SUITCASE_CARRY,
         }),
       },
       // (Thursday's calves moved to Friday's Legs & Back on 2026-11-10 — on

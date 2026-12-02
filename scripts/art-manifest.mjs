@@ -442,6 +442,16 @@ export const ART_MANIFEST = {
     important:
       'a SINGLE runner, athletic and controlled, torso tall — he must not lean back or reach out in front with the foot',
   },
+  // the suicides (2026-12-02): the TURN is the picture — a foot touching the
+  // line, never a hand (the program's rule for his back)
+  suicide: {
+    scene:
+      'a shuttle run (suicide drill) on a flat open field or road with painted lines on the ground, running shoes, side view, no equipment',
+    a: 'running tall toward a painted line on the ground, torso upright, arms pumping bent at 90 degrees',
+    b: 'planting at the line to turn: the leading FOOT touching the painted line, knees bent, hips low, torso upright, about to push back the way he came',
+    important:
+      'he touches the line with his FOOT, never his hand — he must not bend over or reach down to the ground',
+  },
   'skater-bound': {
     scene:
       'a lateral skater bound on a flat gym floor, seen from the FRONT (facing the viewer), the movement goes side to side across the image',

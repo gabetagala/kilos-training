@@ -2335,7 +2335,8 @@ const rehabVariantIdx = (sessionId) => {
   // Sunday's pair (2026-08-16) is calendar-pinned to the block week, exactly
   // like the lift rotation — a skipped Sunday must never desync the printed
   // sheet from what the app serves.
-  if (sessionId === 'sunday' || sessionId === 'wod') {
+  // Night Back (2026-12-02) too: its side-hip move steps by phase
+  if (sessionId === 'sunday' || sessionId === 'wod' || sessionId === 'night') {
     const w = blockNow().rotWeek;
     return w == null ? 0 : w - 1;
   }
@@ -2375,6 +2376,14 @@ function guidedRepsFor(exId, repsRange) {
 }
 // The athlete's chosen alternates, keyed by each slot's original exercise.
 const SWAPS_KEY = 'kilos-ex-swaps';
+// A RAIN SWAP LASTS THE DAY (2026-12-02, his ask: "options if it's raining").
+// An exercise marked `swapToday` (the suicides) keeps its swap in this
+// day-stamped map instead: high knees today, suicides again next Saturday.
+const SWAPS_DAY_KEY = 'kilos-ex-swaps-day';
+const todaySwaps = () => {
+  const d = get(SWAPS_DAY_KEY);
+  return d?.day === dateKey(new Date()) ? d.map || {} : {};
+};
 // ── Block 01 ────────────────────────────────────────────────────────────────
 // The block starts itself on first use — this Monday — so there's no setup
 // step between installing and training. Stored as the Monday's ISO date.
@@ -2730,7 +2739,11 @@ function earnedLadders(session, week) {
 
 // The athlete's own swaps sit ON TOP of the phase's: a deliberate choice in
 // the player always beats the programmed rotation.
-const getSwaps = () => ({ ...blockNow().swaps, ...(get(SWAPS_KEY) || {}) });
+const getSwaps = () => ({
+  ...blockNow().swaps,
+  ...(get(SWAPS_KEY) || {}),
+  ...todaySwaps(),
+});
 function saveGuidedWeight(exId, kg) {
   const map = get(GUIDED_WEIGHTS_KEY) || {};
   map[exId] = kg;
@@ -3667,12 +3680,17 @@ function rhProbeArt(exId) {
   const probe = (async () => {
     let a = null;
     let b = null;
-    for (const ext of ['svg', 'png', 'webp']) {
-      a = await tryLoad(`/rehab/${exId}-a.${ext}`);
-      if (a) {
-        b = await tryLoad(`/rehab/${exId}-b.${ext}`);
-        break;
+    // `artFrom`: a new movement borrows a close one's picture until its own
+    // art exists (2026-12-02: the suicides show the sprint) — its own wins
+    for (const id of [exId, GUIDED_EXERCISES[exId]?.artFrom].filter(Boolean)) {
+      for (const ext of ['svg', 'png', 'webp']) {
+        a = await tryLoad(`/rehab/${id}-a.${ext}`);
+        if (a) {
+          b = await tryLoad(`/rehab/${id}-b.${ext}`);
+          break;
+        }
       }
+      if (a) break;
     }
     // tween frames enable tempo-synced stop-motion (t0 = bottom … tN = top)
     const frames = [];
@@ -4035,9 +4053,19 @@ function rhApplySwap(chosenId) {
   // programmed swaps merged underneath, so writing that whole map back would
   // freeze this phase's rotation into storage as if he'd picked it — and it
   // would then override the program for the rest of the block and beyond.
+  // a `swapToday` slot (the suicides' rain swap) is stamped with today and
+  // forgotten tomorrow — it never reaches the persistent map
+  if (GUIDED_EXERCISES[step.baseEx]?.swapToday) {
+    const map = { ...todaySwaps() };
+    if (chosenId === step.baseEx) delete map[step.baseEx];
+    else map[step.baseEx] = chosenId;
+    set(SWAPS_DAY_KEY, { day: dateKey(new Date()), map });
+  }
   const mine = get(SWAPS_KEY) || {};
   const phase = blockNow().swaps;
-  if (chosenId === step.baseEx) {
+  if (GUIDED_EXERCISES[step.baseEx]?.swapToday) {
+    // nothing persistent to write
+  } else if (chosenId === step.baseEx) {
     // Reverting to the slot's own exercise has to STICK even when the phase
     // programs a swap for it, so record the choice rather than deleting it.
     if (phase[step.baseEx]) mine[step.baseEx] = step.baseEx;
@@ -4091,6 +4119,13 @@ document.getElementById('rp-swap').addEventListener('click', () => {
       </button>`;
     })
     .join('');
+  // the rain swap says so, so nobody wonders why next week is back to runs
+  if (GUIDED_EXERCISES[step.baseEx]?.swapToday) {
+    document.getElementById('rp-swap-list').insertAdjacentHTML(
+      'beforeend',
+      '<div class="rps-note">Today only — next time it’s back to the plan.</div>',
+    );
+  }
   document.getElementById('rp-swap-sheet').classList.add('open');
   document.querySelectorAll('#rp-swap-list .rps-opt').forEach((btn) => {
     btn.addEventListener('click', () => rhApplySwap(btn.dataset.ex));
@@ -7071,6 +7106,9 @@ function fitLineFont(el, maxPx, minPx) {
   }
 }
 
+// Night Back's weekly aim (2026-12-02): four nights. More are free.
+const NIGHT_BACK_GOAL = 4;
+
 function renderTodayCard() {
   const card = document.getElementById('today-card');
   if (!card) return;
@@ -7106,7 +7144,32 @@ function renderTodayCard() {
   // session underneath, it doesn't serve it as the day's ask
   const due = undone.filter((i) => !i.optional);
   if (!due.length) {
-    card.style.display = 'none'; // everything done — recovery card can speak
+    // NIGHT BACK (2026-12-02): once the day's training is done — or on
+    // Sunday, after the walk — Home offers the back routine with the week's
+    // count, so a run of skipped nights shows instead of quietly fading out
+    // (the way Saturdays did in November). Done tonight → the card goes.
+    const night = getGuidedSession('night');
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const nights = new Set(
+      history
+        .filter((h) => h.rehabId === 'night' && new Date(h.date) >= monday)
+        .map((h) => dateKey(new Date(h.date))),
+    );
+    if (!night || nights.has(dateKey(new Date()))) {
+      card.style.display = 'none'; // everything done — recovery card can speak
+      return;
+    }
+    const nightMins = estimateSessionMins(night, rehabVariantIdx(night.id));
+    card.style.display = '';
+    card.innerHTML = `
+      <span class="tl-text">NIGHT BACK</span>
+      <span class="tl-sub">${Math.min(nights.size, NIGHT_BACK_GOAL)} OF ${NIGHT_BACK_GOAL} THIS WEEK · ~${nightMins} MIN · ANY TIME TONIGHT</span>
+      <span class="tl-arrow">→</span>`;
+    fitLineFont(card.querySelector('.tl-text'), isLaptop() ? 104 : 82, 32);
+    // no comeback advice on the night routine — it is never the day's ask
+    card.onclick = () => openSessionPreview(night, null, card, null, 'TONIGHT');
     return;
   }
   const first =
