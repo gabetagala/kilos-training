@@ -10,7 +10,6 @@ import {
   CORE_CAP,
   CORE_PRIMER,
   FARMER_CARRY,
-  HOLD,
   hollow,
   LEG_RAISE,
   PALLOF,
