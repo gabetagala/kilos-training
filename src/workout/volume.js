@@ -113,6 +113,15 @@ export const MUSCLE_MAP = {
   // not a set of anything — counted like the cardio stations
   'db-thruster': {},
   burpee: {},
+  // the four-week loop (2026-12-02): new moves, same muscles as the ones
+  // they rotate with. The chin-up is credited like the strict pull-up —
+  // the conservative read, not the biceps-heavy one; the curl to press is a
+  // biceps set whose press feeds only the (unserved) front delts
+  'hand-release-pushup': { chest: 1, triceps: 0.5 },
+  'curl-to-press': { biceps: 1, frontdelt: 0.5 },
+  'chin-up': { lats: 1, biceps: 0.5, forearm: 0.5 },
+  'db-reverse-lunge': { quads: 1, glutes: 1 },
+  'lateral-shuffle': {}, // conditioning, like the other cardio stations
 };
 
 export const MEV = 4;

@@ -721,6 +721,71 @@ export const PROGRAM_EXERCISES = {
     why: 'The only side-to-side minute in the program — hip stability in the plane the rest of the week never trains.',
     yt: 'skater bounds exercise',
   },
+
+  // ── THE FOUR-WEEK LOOP (2026-12-02, his ask: "more dynamic … try not to
+  // repeat any workout for 1 month … but it still hits my goals"). Five new
+  // moves for the same muscles, from the gear he has — barbell, DBs, plates,
+  // the rig and its pulley, the bar, the rings, the box. No new equipment.
+  'hand-release-pushup': {
+    name: 'Hand-Release Push-Up',
+    artFrom: 'push-up',
+    feel: 'Chest and triceps from a dead stop, every rep',
+    avoid: 'Hips sagging, or the chest and hips reaching the floor at different times',
+    cue: 'Lower as one plank until your chest touches down, lift the hands an inch, place them, press up as one straight line. No bounce.',
+    why: 'The dead stop takes the bounce away, so every rep starts from zero — a harder push-up than the floor version, with nothing loading the back.',
+    how: 'Twelve smooth? Wear the backpack.',
+    yt: 'hand release push up',
+  },
+  'curl-to-press': {
+    repTempo: [
+      ['CURL', 1],
+      ['PRESS', 1],
+      ['DOWN', 2],
+    ],
+    name: 'DB Curl to Press',
+    artFrom: 'supinated-curl',
+    feel: 'Biceps on the way up, shoulders finishing it',
+    avoid: 'Leaning back to get the press up, ribs flaring',
+    cue: 'Stand tall, glutes squeezed, ribs down. Curl both DBs palms up, then press them overhead from there. Lower to the shoulders, then all the way down.',
+    why: 'A real biceps set that finishes as a press — one flowing move instead of two singles. Light enough that the ribs stay down on every rep.',
+    yt: 'dumbbell curl to press',
+  },
+  'chin-up': {
+    logReps: true,
+    repTempo: [
+      ['UP', 1],
+      ['DOWN', 3],
+    ],
+    name: 'Strict Chin-Up',
+    artFrom: 'pull-up-bw',
+    feel: 'Lats and biceps together, palms facing you',
+    avoid: 'Swinging, or half reps that stop short of the dead hang',
+    cue: 'Palms toward you, shoulder width. Dead hang, ribs down, pull the chest to the bar. Lower for three seconds, all the way.',
+    why: 'The pull-up with the palms turned — same lats, more biceps, and a different grip from the two pull-up days.',
+    yt: 'strict chin up form',
+  },
+  'db-reverse-lunge': {
+    repTempo: [
+      ['DOWN', 2],
+      ['UP', 1],
+    ],
+    name: 'DB Reverse Lunge',
+    artFrom: 'db-front-rack-lunge',
+    feel: 'Front leg doing the work, torso tall',
+    avoid: 'Tipping forward, or letting the back knee crash down',
+    cue: 'Right leg first — left matches its reps. DBs at your sides, chest tall. Step BACK, touch the knee down light, drive out of the front heel.',
+    why: 'The front-rack lunge with the DBs at your sides: same quads and glutes, stepping, and nothing held in front of the spine.',
+    yt: 'dumbbell reverse lunge',
+  },
+  'lateral-shuffle': {
+    name: 'Lateral Shuffle',
+    artFrom: 'skater-bound',
+    feel: 'Hips low, feet quick, lungs going',
+    avoid: 'Crossing the feet, or bending at the back instead of the knees',
+    cue: 'Athletic stance, chest up. Shuffle 5 m, touch the line with your hand by bending the KNEES, shuffle back. Feet never cross.',
+    why: 'Side-to-side engine work on your feet — the plane the rest of the week barely trains, with an upright back.',
+    yt: 'lateral shuffle drill',
+  },
 };
 
 // ── Shared blocks ───────────────────────────────────────────────────────────
@@ -1187,15 +1252,61 @@ const SAT_WARMUPS = [
 // braking load peaks — ~80% at most, and phase 3 is faster exits, not harder
 // plants
 const SUICIDE_EFFORT = ['~70%', '~80%', '~80% — fast exits'];
+// THE FOUR-WEEK LOOP (2026-12-02): the suicides run every Saturday, and three
+// weeks in four a partner move rides every OTHER working round — the run,
+// then 20 s of the partner, then the rest, inside the same 75 seconds (the
+// anchors' `pair` mechanism), so the engine work grows and the clock
+// doesn't. Every other (review): the 75 s clock exists for the quality of
+// the turns, so each partner round is followed by a full-rest round. None of them
+// shares a movement with that week's Wednesday metcon (the finisher-repeat
+// rule): the pool is lined up week for week.
+const SUICIDE_PARTNERS = [
+  null,
+  {
+    name: 'Suicides & Crawls',
+    ex: 'bear-crawl',
+    reps: '20s',
+    note: 'Straight from the run: bear crawl for 20 seconds, knees an inch up, hips level. Then rest what’s left.',
+  },
+  {
+    name: 'Suicides & Jacks',
+    ex: 'jumping-jack',
+    reps: '20s',
+    note: 'Straight from the run: jumping jacks for 20 seconds, quick and light. Then rest what’s left.',
+  },
+  {
+    name: 'Suicides & Shuffles',
+    ex: 'lateral-shuffle',
+    reps: '20s',
+    note: 'Straight from the run: shuffle 5 m and back for 20 seconds, touching each line by bending the KNEES. Then rest what’s left.',
+  },
+];
 const SUICIDES = (w) => {
   const phase = w < 4 ? 1 : w < 8 ? 2 : 3;
   const n = phase === 1 ? 5 : 6;
   const effort = SUICIDE_EFFORT[phase - 1];
+  const partner = SUICIDE_PARTNERS[w % 4];
   return {
     mode: 'emom',
-    name: 'Suicides',
+    name: partner?.name || 'Suicides',
     formatLabel: 'SUICIDES',
     intervalSecs: 75,
+    // the run gets the first 30 s (~20 s of running, the walk to the spot),
+    // the partner the other 45 — ~20 s of work, then the rest
+    ...(partner
+      ? {
+          pair: {
+            ex: partner.ex,
+            reps: partner.reps,
+            at: 30,
+            every: 2,
+            // ~20 s of work, ~25 s of air before the next run
+            workSecs: 20,
+            logWeight: false,
+            note: partner.note,
+          },
+        }
+      : {}),
     // three warm-up rounds on a 90 s clock: jog + drills, one easy suicide,
     // one at today's effort
     warmupRounds: 3,
@@ -1264,9 +1375,9 @@ const WED_METCONS = [
     ],
   },
   // THE THRUSTER AND THE BURPEE (2026-12-02, his call — see 'db-thruster'):
-  // five at a time on a forced-rest clock, never raced. Burpees second and
-  // thrusters third (review): the pool's second slot lands on the step-ups'
-  // HEAVY weeks (2, 6, 10), and a loaded squat never follows heavy legs
+  // five at a time on a forced-rest clock, never raced. Thrusters third
+  // (review): a loaded squat never follows heavy legs — the heavy step-ups
+  // are week 4 of the four-week loop (4, 8, 12), the thrusters 3, 7, 11
   {
     mode: 'emom',
     name: 'Burpees',
@@ -1311,8 +1422,473 @@ const WED_METCONS = [
   },
 ];
 
+// MONTH 2 ON (2026-12-02, his "go" on the call): the thruster and the burpee
+// step up from once a month each to one of them every week — the same
+// carve-out terms (five a rep station, forced rest, Good mornings only, out
+// of the first waking hour, never after the heavy step-ups), the same
+// rollback: two flare-ups and the swap stands for the rest of the block.
+const BURPEE_5 = WED_METCONS[1].members[0];
+const MONTH2_METCONS = [
+  {
+    mode: 'emom',
+    name: 'Burpees & Pull-Aparts',
+    formatLabel: 'EMOM',
+    rounds: 2,
+    note: 'Five burpees, then fifteen pull-aparts, a station a minute — rest what’s left of each. Steady, never raced.',
+    members: [BURPEE_5, { ex: 'band-pull-apart', reps: '15', logWeight: false }],
+  },
+  WED_METCONS[1],
+  WED_METCONS[2],
+  // week 8 and 12 follow the HEAVY step-ups: burpees, never the thrusters
+  {
+    mode: 'emom',
+    name: 'Burpees & Jacks',
+    formatLabel: 'EMOM',
+    rounds: 2,
+    note: 'Five burpees, then twenty jumping jacks, a station a minute — rest what’s left of each. Steady, never raced.',
+    members: [BURPEE_5, { ex: 'jumping-jack', reps: '20', logWeight: false }],
+  },
+];
+const WED_METCON_WEEKS = Array.from({ length: 12 }, (_, i) =>
+  i < 4 ? WED_METCONS[i] : MONTH2_METCONS[i % 4],
+);
+
 const DIP_WEEK_REPS = ['5', '5', '6', '6', '6', '7', '7', '7', '8', '8', '8', '8'];
 const PULLUP_WEEK_REPS = ['4', '4', '5', '5', '6', '6', '7', '7', '7', '7', '8', '8'];
+
+// ── THE FOUR-WEEK LOOP (2026-12-02) ─────────────────────────────────────────
+// His ask: "make the workouts more dynamic but hit the same way + build my
+// engine and body, and try not to repeat any workout for 1 month … like
+// CrossFit, BUT it still hits my goals". No new gear.
+//
+// THE ANCHORS STAY (coach QA, critical — see "THE ANCHORS ARE FIXED" below):
+// a lift that changes every week can't be tracked (Baz-Valle 2019: varied
+// selection, same growth, a fifth of the strength gain on the tested lift).
+// Everything AFTER the anchor rotates instead: each lift day has a pool of
+// four pieces, served one per block week, so a month never repeats a day and
+// the next month brings the same four back to beat.
+//
+// EVERY WEEK CLEARS EVERY TARGET. Each version trains the same muscles at the
+// same set count, swapping movements for close cousins — a few move a muscle
+// by half a set or a set and a half (explosive push-ups count half; a kickback
+// is no chest), so the verifier audits every week of the block against the
+// weekly targets: a version that drops a muscle below its floor fails the
+// build, not the athlete. The engine
+// lives inside the pieces: cardio stations fill what used to be rest, and a
+// for-time week runs where every movement may legally go unpaced.
+//
+// Version A is the piece the day had before the loop, unchanged, so week 1
+// is the program he already knows.
+const PUSHUP_NOTE = 'The set ends at the first hip-sag rep. Twelve smooth? Wear the backpack.';
+const ROW = { ex: 'chest-supported-row', reps: '10', alts: [{ ex: 'ring-row', reps: '10' }] };
+
+// MONDAY, after the pull-up cluster and the RDL: rows and push-ups, about six
+// minutes. No engine station fits — the day's other two blocks own the clock.
+const WINGS = {
+  mode: 'emom',
+  name: 'Wings',
+  isPiece: true,
+  formatLabel: 'EMOM',
+  rounds: 3,
+  changeoverSecs: 45,
+  members: [
+    // the row lives here now and the pulldown moved to Friday (round-6
+    // coach QA): Monday carried 8 of the week's 11 lat sets
+    ROW,
+    // feet up from week 1 (round-4 coach QA: floor push-ups are too far
+    // from failure for a man with strict ring dips to count as chest)
+    {
+      ex: 'elevated-pushup',
+      reps: '12',
+      logWeight: false,
+      note: 'Twelve smooth? Wear the backpack.',
+    },
+  ],
+};
+const MON_WODS = [
+  WINGS,
+  // B — a superset with real rest: the set can go closer to failure
+  SET(
+    'Row & Release',
+    3,
+    [
+      ROW,
+      { ex: 'hand-release-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
+    ],
+    { betweenSecs: 15, restSecs: 60 },
+  ),
+  // C — the push-ups go explosive (half chest credit, like every ballistic
+  // press here); the row takes two more reps
+  {
+    mode: 'emom',
+    name: 'Clap & Row',
+    isPiece: true,
+    formatLabel: 'EMOM',
+    rounds: 3,
+    changeoverSecs: 45,
+    members: [
+      {
+        ex: 'power-pushup',
+        reps: '6',
+        fixedReps: true,
+        logWeight: false,
+        // explosive: a stiff, tired, short or unchecked morning drops it
+        ballistic: true,
+        note: 'Six fast ones — hands leave the floor. Stop the set when the pop fades.',
+      },
+      { ...ROW, reps: '12' },
+    ],
+  },
+  // D — the same pair, reps stepping down each round: hardest while fresh
+  // (a reduced day serves it flat — under the A name it then is)
+  { ...WINGS, name: 'Wings Ladder', plainName: 'Wings', formats: ['emom-desc'] },
+];
+
+// TUESDAY, after the ring dips: lats, chest, triceps, biceps, rear delts —
+// fifteen sets every week, in four shapes.
+const UPPER_EMOM = {
+  mode: 'emom',
+  name: 'Upper EMOM',
+  isPiece: true,
+  formatLabel: 'EMOM',
+  rounds: 3,
+  // the pulley is rigged during the dips — no walk to set it up
+  changeoverSecs: 30,
+  members: [
+    { ex: 'lat-pulldown', reps: '10' },
+    // push-ups for the band fly and diamond push-ups for the lying extension
+    // (2026-12-02, his call: fewer "singular movements") — feet up (review):
+    // floor push-ups sit too far from failure to count as chest
+    { ex: 'elevated-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
+    // palms up (review): the week's curls were hammer and reverse only
+    { ex: 'supinated-curl', reps: '10' },
+    {
+      ex: 'diamond-pushup',
+      reps: '10',
+      logWeight: false,
+      note: 'Elbows back, body one plank. The first hip sag ends the set.',
+    },
+    {
+      ex: 'band-pull-apart',
+      reps: '15',
+      logWeight: false,
+      note: 'Arms long, squeeze the shoulder blades. The band is the load knob.',
+    },
+  ],
+};
+const TUE_WODS = [
+  UPPER_EMOM,
+  // B — THE ENGINE WEEK: every movement here may legally go unpaced (no
+  // row, no loaded lunge, nothing in OPEN_PACE_BANNED), so it runs for time
+  // with a cardio station where the rest used to be
+  {
+    mode: 'fortime',
+    name: 'Upper For Time',
+    // a reduced day runs it on a clock (block.js `onClock`), under this name
+    plainName: 'Upper Rounds',
+    isPiece: true,
+    rounds: 3,
+    changeoverSecs: 30,
+    members: [
+      { ex: 'lat-pulldown', reps: '10' },
+      { ex: 'hand-release-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
+      { ex: 'hammer-curl', reps: '10' },
+      {
+        ex: 'diamond-pushup',
+        reps: '10',
+        logWeight: false,
+        note: 'Elbows back, body one plank. The first hip sag ends the set.',
+      },
+      { ex: 'band-pull-apart', reps: '15', logWeight: false },
+      {
+        ex: 'shadow-boxing',
+        secs: 30,
+        logWeight: false,
+        note: 'Thirty seconds, hands up, light feet — then straight into the next round.',
+      },
+    ],
+  },
+  // C — one giant set with real rest; chin-ups for the pulldown, a curl
+  // that finishes as a press
+  SET(
+    'Upper Giant Set',
+    3,
+    [
+      {
+        ex: 'chin-up',
+        reps: '5',
+        logWeight: false,
+        note: 'Strict, dead hang, palms toward you. Five clean — never a grinder.',
+        alts: [{ ex: 'lat-pulldown', reps: '10' }],
+      },
+      { ex: 'curl-to-press', reps: '8' },
+      { ex: 'elevated-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
+      {
+        ex: 'diamond-pushup',
+        reps: '10',
+        logWeight: false,
+        note: 'Elbows back, body one plank. The first hip sag ends the set.',
+      },
+      { ex: 'band-pull-apart', reps: '15', logWeight: false },
+    ],
+    { betweenSecs: 10, restSecs: 60, changeoverSecs: 30 },
+  ),
+  // D — reps step down each round; reverse curls and kickbacks for the
+  // supinated curl and the diamonds
+  {
+    mode: 'emom',
+    name: 'Upper Ladder',
+    plainName: 'Upper Flat',
+    isPiece: true,
+    formatLabel: 'EMOM',
+    formats: ['emom-desc'],
+    rounds: 3,
+    changeoverSecs: 30,
+    members: [
+      { ex: 'lat-pulldown', reps: '10' },
+      { ex: 'elevated-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
+      { ex: 'reverse-curl', reps: '10' },
+      { ex: 'db-kickback', reps: '12' },
+      { ex: 'band-pull-apart', reps: '15', logWeight: false },
+    ],
+  },
+];
+
+// WEDNESDAY, after the front squat: quads, glutes and hamstrings. The cable
+// leg curl stays in every version — the hamstrings sit at their weekly
+// target exactly, and it is the only curl in the week.
+const STEP_UP = {
+  ex: 'box-step-up',
+  reps: '8/leg',
+  note: 'DBs at your sides, whole foot on the box. Drive through the top leg — the bottom foot just follows.',
+  // the split squat it replaced, a tap away (no box to hand, or a day the old
+  // one suits better)
+  alts: [{ ex: 'db-split-squat', reps: '8/leg' }],
+  amberEx: 'glute-bridge',
+  amberReps: '12',
+  amberNote: BRIDGE_NOTE,
+};
+// the cable leg curl (no sliders at home, 2026-10-10) — 10 a leg,
+// reps-first climbs it to 13 before the stack moves
+const LEG_CURL = { ex: 'cable-leg-curl', reps: '10/leg' };
+// DBs AT THE SIDES (physio QA): the front squat already holds a rack — a
+// second front-rack exercise loads the same sore mid-back twice
+const STEP_UP_SET = (name, opts = {}) =>
+  SET(name, 3, [STEP_UP, LEG_CURL], {
+    betweenSecs: 15,
+    // 60 s (2026-12-02, was 75): the step-up isn't spine-loaded, and a set a
+    // leg, the curls and the rest still put its sets ~3:00 apart
+    restSecs: 60,
+    // the DBs are already out from the warm-up's bar squat — a short walk
+    changeoverSecs: 30,
+    ...opts,
+  });
+const WED_WODS = [
+  STEP_UP_SET('Step-Up & Curl'),
+  // B — reverse lunges, DBs at the sides: same quads, more glutes, stepping
+  SET(
+    'Lunge & Curl',
+    3,
+    [
+      {
+        ex: 'db-reverse-lunge',
+        reps: '8/leg',
+        amberEx: 'glute-bridge',
+        amberReps: '12',
+        amberNote: BRIDGE_NOTE,
+        alts: [{ ex: 'db-split-squat', reps: '8/leg' }],
+      },
+      LEG_CURL,
+    ],
+    // 70 s: the lunge holds DBs (spine-loaded), so its sets stay 2:30 apart
+    { betweenSecs: 15, restSecs: 70, changeoverSecs: 30 },
+  ),
+  // C — the step-ups on a clock: a minute and a half a station
+  {
+    mode: 'emom',
+    name: 'Step-Up EMOM',
+    isPiece: true,
+    formatLabel: 'EMOM',
+    intervalSecs: 90,
+    rounds: 3,
+    changeoverSecs: 30,
+    // the curl gets 1:45 (review): reps-first climbs it to 13 a leg — 78 s
+    // of work, inside 75% of the station only on the longer clock
+    members: [STEP_UP, { ...LEG_CURL, intervalSecs: 105 }],
+  },
+  // D — the heavy week: fewer reps under more load, three seconds down. No
+  // rep-out: a max set on loaded legs twenty minutes in is the grind the
+  // 30-minute day exists to remove. Its metcon is never the thrusters
+  STEP_UP_SET('Heavy Step-Ups', { formats: ['sets-heavy'], plainName: 'Step-Ups & Curls' }),
+];
+
+// THURSDAY, after the pull-ups: lats, upper back, rear delts, biceps,
+// forearms, side delts. A hammer or reverse curl stays in every version —
+// the forearms clear their target by one set and a half.
+const BACK_EMOM_MEMBERS = [
+  { ex: 'lat-pulldown', reps: '10' },
+  { ex: 'chest-supported-row', reps: '10' },
+  {
+    ex: 'incline-y-raise',
+    reps: '10',
+    note: 'Chest on the bench, thumbs up, arms in a Y. Light — the rear delts tire fast.',
+  },
+  { ex: 'hammer-curl', reps: '10' },
+  { ex: 'band-lateral-raise', reps: '15', logWeight: false, note: 'Strict, a beat at the top.' },
+];
+const BACK_EMOM = {
+  mode: 'emom',
+  name: 'Back EMOM',
+  isPiece: true,
+  formatLabel: 'EMOM',
+  rounds: 3,
+  changeoverSecs: 45,
+  members: BACK_EMOM_MEMBERS,
+};
+const THU_WODS = [
+  BACK_EMOM,
+  // B — one giant set with real rest; reverse curls and DB laterals
+  SET(
+    'Back Giant Set',
+    3,
+    [
+      BACK_EMOM_MEMBERS[0],
+      BACK_EMOM_MEMBERS[1],
+      BACK_EMOM_MEMBERS[2],
+      { ex: 'reverse-curl', reps: '10' },
+      { ex: 'db-lateral-raise', reps: '12', note: 'Strict, a beat at the top.' },
+    ],
+    // 30 s after the round: five different muscles in a row is already the
+    // rest each one gets — the row comes round every ~3:30 (30-minute cap)
+    { betweenSecs: 10, restSecs: 30, changeoverSecs: 30 },
+  ),
+  // C — THE ENGINE WEEK, in two parts: the rows can't go unpaced
+  // (OPEN_PACE_BANNED), so they run on a clock first; the rest goes for time
+  // (THU_ENGINE below) with high knees where the rest used to be
+  {
+    mode: 'emom',
+    name: 'Row & Raise',
+    isPiece: true,
+    formatLabel: 'EMOM',
+    rounds: 3,
+    changeoverSecs: 30,
+    members: [BACK_EMOM_MEMBERS[1], BACK_EMOM_MEMBERS[4]],
+  },
+  // D — reps step down each round
+  { ...BACK_EMOM, name: 'Back Ladder', plainName: 'Back Flat', formats: ['emom-desc'] },
+];
+// the engine week's second half — a null sits the slot out the other weeks
+const THU_ENGINE = [
+  null,
+  null,
+  {
+    mode: 'fortime',
+    name: 'Back For Time',
+    plainName: 'Back Rounds',
+    isPiece: true,
+    rounds: 3,
+    changeoverSecs: 15,
+    members: [
+      BACK_EMOM_MEMBERS[0],
+      BACK_EMOM_MEMBERS[2],
+      BACK_EMOM_MEMBERS[3],
+      {
+        ex: 'high-knees',
+        secs: 25,
+        logWeight: false,
+        note: 'Twenty-five seconds, knees to hip height — then straight into the next round.',
+      },
+    ],
+  },
+  null,
+];
+
+// FRIDAY, after the incline press: quads, glutes, chest — a lunge and a
+// push-up in every version.
+const FR_LUNGE = {
+  ex: 'db-front-rack-lunge',
+  reps: '8/leg',
+  note: 'Right leg first — left matches its reps. Elbows up, step BACK. Upper back tiring? Rest the DBs on your shoulders between legs.',
+  // amber (round-4 physio QA): a stiff morning takes the rack off the
+  // mid-back — DBs at the sides, shorter range
+  amberEx: 'db-split-squat',
+  amberReps: '8/leg',
+  amberNote: 'DBs at your sides, a shorter range, 3–4 reps left. Any back pull ends the set.',
+  alts: [
+    { ex: 'rfe-split-squat', reps: '8/leg' },
+    { ex: 'db-split-squat', reps: '8/leg' },
+  ],
+};
+const FRI_WODS = [
+  // FRONT-RACK REVERSE LUNGES (2026-12-02, his call: the Bulgarian felt
+  // static). 20 s between: the DBs go down, the feet go up on the box. 70 s
+  // rest keeps the lunge (spine-loaded: a front rack) 2:30 apart. NO HEAVY
+  // WEEK (review): slow heavy lowering the day before Saturday's turns
+  SET(
+    'Legs & Push-Ups',
+    3,
+    [FR_LUNGE, { ex: 'elevated-pushup', reps: '12', logWeight: false, note: 'Twelve smooth? Wear the backpack.' }],
+    { betweenSecs: 20, restSecs: 70 },
+  ),
+  // B — on a clock: the lunge gets a minute and a half (a leg each), the
+  // push-ups a minute, so the lunge comes round every 2:30 — the floor
+  {
+    mode: 'emom',
+    name: 'Lunge EMOM',
+    isPiece: true,
+    formatLabel: 'EMOM',
+    rounds: 3,
+    changeoverSecs: 45,
+    members: [
+      { ...FR_LUNGE, intervalSecs: 90 },
+      {
+        ex: 'diamond-pushup',
+        reps: '12',
+        logWeight: false,
+        note: 'Elbows back, body one plank. The first hip sag ends the set.',
+      },
+    ],
+  },
+  // C — DBs at the sides, the push-ups from a dead stop, the last set max
+  SET(
+    'Lunge & Release',
+    3,
+    [
+      {
+        ex: 'db-reverse-lunge',
+        reps: '8/leg',
+        amberEx: 'db-split-squat',
+        amberReps: '8/leg',
+        amberNote: 'An easy weight, a shorter range, 3–4 reps left. Any back pull ends the set.',
+        alts: [{ ex: 'db-split-squat', reps: '8/leg' }],
+      },
+      { ex: 'hand-release-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
+    ],
+    // 70 s keeps the lunge (DBs in hand: spine-loaded) 2:30 apart. LAST SET
+    // MAX: the push-ups' third round goes to a rep before form breaks (his
+    // "somewhere I can put more effort", 2026-10-09) — the lunge never does
+    { betweenSecs: 20, restSecs: 70, formats: ['sets-repout'] },
+  ),
+  // D — THE ENGINE WEEK: forty seconds of high knees closes every round
+  {
+    mode: 'emom',
+    name: 'Legs & Lungs',
+    isPiece: true,
+    formatLabel: 'EMOM',
+    rounds: 3,
+    changeoverSecs: 45,
+    members: [
+      { ...FR_LUNGE, intervalSecs: 90 },
+      { ex: 'elevated-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
+      {
+        ex: 'high-knees',
+        secs: 40,
+        logWeight: false,
+        note: 'Forty seconds, knees to hip height, arms driving.',
+      },
+    ],
+  },
+];
 
 export const DENSITY40_SESSIONS = [
   {
@@ -1320,7 +1896,7 @@ export const DENSITY40_SESSIONS = [
     name: 'Full Body I',
     freq: 'Mon · pull anchor',
     blurb:
-      'Pull day. Strict pull-ups as an EMOM, three crisp reps a minute with laterals on the even minutes, the week’s one RDL while you’re fresh, then rows and push-ups on a six-minute clock.',
+      'Pull day. Strict pull-ups as an EMOM, three crisp reps a minute with laterals on the even minutes, the week’s one RDL while you’re fresh, then rows and push-ups — a different piece each week of the month.',
     blocks: [
       // a different warm-up each week, same job (round 3, his ask)
       { rotate: MON_WARMUPS },
@@ -1388,33 +1964,9 @@ export const DENSITY40_SESSIONS = [
           HINGE('Never a grind — the load moves only when the app says so.'),
         ],
       },
-      // THE FINISH (2026-12-02): row and push-ups on a six-minute clock —
-      // the pull-aparts left (Tuesday keeps them; the warm-ups carry more)
-      {
-        mode: 'emom',
-        name: 'Wings',
-        isPiece: true,
-        formatLabel: 'EMOM',
-        rounds: 3,
-        changeoverSecs: 45,
-        members: [
-          // the row lives here now and the pulldown moved to Friday (round-6
-          // coach QA): Monday carried 8 of the week's 11 lat sets
-          {
-            ex: 'chest-supported-row',
-            reps: '10',
-            alts: [{ ex: 'ring-row', reps: '10' }],
-          },
-          // feet up from week 1 (round-4 coach QA: floor push-ups are too far
-          // from failure for a man with strict ring dips to count as chest)
-          {
-            ex: 'elevated-pushup',
-            reps: '12',
-            logWeight: false,
-            note: 'Twelve smooth? Wear the backpack.',
-          },
-        ],
-      },
+      // THE FINISH: a different rows-and-push-ups piece each week of the
+      // month (the four-week loop, above)
+      { rotate: MON_WODS },
     ],
   },
   {
@@ -1427,7 +1979,7 @@ export const DENSITY40_SESSIONS = [
     name: 'Dips & Arms',
     freq: 'Tue · dips anchor',
     blurb:
-      'Upper day. Ring dips with laterals in their rest, then a fifteen-minute EMOM of pulldowns, push-ups, curls, diamond push-ups and pull-aparts, then the Pallof press. Nothing loads the back.',
+      'Upper day. Ring dips with laterals in their rest, then lats, chest, arms and rear delts — an EMOM, a for-time week, a giant set or a ladder, a different one each week — then the Pallof press. Nothing loads the back.',
     blocks: [
       { rotate: TUE_WARMUPS },
       // two minutes a set: bodyweight, spine stacked — E2M clears the floor
@@ -1449,46 +2001,8 @@ export const DENSITY40_SESSIONS = [
         ],
         { warmupRounds: 0, intervalSecs: 120 },
       ),
-      // the old Arms & Delts pump as one clock: a station a minute, three
-      // rounds, one pulley (the pulldown) rigged before it starts
-      {
-        mode: 'emom',
-        name: 'Upper EMOM',
-        isPiece: true,
-        formatLabel: 'EMOM',
-        rounds: 3,
-        // the pulley is rigged during the dips — no walk to set it up
-        changeoverSecs: 30,
-        members: [
-          { ex: 'lat-pulldown', reps: '10' },
-          // push-ups for the band fly and diamond push-ups for the lying
-          // extension (2026-12-02, his call: fewer "singular movements") —
-          // the same chest and triceps, as compound bodyweight work
-          // feet up (review, 2026-12-02): floor push-ups sit too far from
-          // failure for a man with strict ring dips to count as chest — the
-          // round-4 QA's rule for Monday, applied here too
-          {
-            ex: 'elevated-pushup',
-            reps: '12',
-            logWeight: false,
-            note: 'The set ends at the first hip-sag rep. Twelve smooth? Wear the backpack.',
-          },
-          // palms up (review): the week's curls were hammer and reverse only
-          { ex: 'supinated-curl', reps: '10' },
-          {
-            ex: 'diamond-pushup',
-            reps: '10',
-            logWeight: false,
-            note: 'Elbows back, body one plank. The first hip sag ends the set.',
-          },
-          {
-            ex: 'band-pull-apart',
-            reps: '15',
-            logWeight: false,
-            note: 'Arms long, squeeze the shoulder blades. The band is the load knob.',
-          },
-        ],
-      },
+      // the upper piece — a different one each week of the month
+      { rotate: TUE_WODS },
       // anti-rotation, two sets of 8 a side — a short day lets it sit out
       PALLOF,
     ],
@@ -1498,7 +2012,7 @@ export const DENSITY40_SESSIONS = [
     name: 'Full Body II',
     freq: 'Wed · squat anchor',
     blurb:
-      'Leg day. The front squat, weighted step-ups with cable leg curls, then a four-minute metcon that changes every week — an AMRAP, thrusters, burpees or a Tabata.',
+      'Leg day. The front squat, then step-ups or lunges with cable leg curls — a different piece each week — and a four-minute metcon that changes every week too.',
     blocks: [
       // a different warm-up each week, same job (round 3, his ask)
       { rotate: WED_WARMUPS },
@@ -1530,44 +2044,10 @@ export const DENSITY40_SESSIONS = [
           alts: [{ ex: 'db-split-squat', reps: '6/leg' }],
         },
       ]),
-      // DBs AT THE SIDES (physio QA): the front squat already holds a rack —
-      // a second front-rack exercise loads the same sore mid-back twice
       // WEIGHTED STEP-UPS (2026-12-02, his call: the split squats felt
-      // static — "I'm used to dynamic, functional movements"). Same quads, a
-      // movement he uses every day on stairs; DBs at the sides, upright
-      SET(
-        'Step-Up & Curl',
-        3,
-        [
-          {
-            ex: 'box-step-up',
-            reps: '8/leg',
-            note: 'DBs at your sides, whole foot on the box. Drive through the top leg — the bottom foot just follows.',
-            // the split squat it replaced, a tap away (no box to hand, or a
-            // day the old one suits better)
-            alts: [{ ex: 'db-split-squat', reps: '8/leg' }],
-            amberEx: 'glute-bridge',
-            amberReps: '12',
-            amberNote: BRIDGE_NOTE,
-          },
-          // the cable leg curl (no sliders at home, 2026-10-10)
-          // 10 a leg — reps-first climbs it to 13 before the stack moves
-          { ex: 'cable-leg-curl', reps: '10/leg' },
-        ],
-        {
-          betweenSecs: 15,
-          // 60 s (2026-12-02, was 75): the step-up isn't spine-loaded, and a
-          // set a leg, the curls and the rest still put its sets ~3:00 apart
-          restSecs: 60,
-          // the DBs are already out from the warm-up's bar squat — a short walk
-          changeoverSecs: 30,
-          // NO REP-OUT WEEK (2026-12-02): a max set on a loaded split squat,
-          // twenty minutes in, is the end-of-day grind the 30-minute day
-          // exists to remove — and it was the week that broke the cap
-          formats: ['sets', 'sets-heavy'],
-          formatOffset: 2,
-        },
-      ),
+      // static — "I'm used to dynamic, functional movements"), now one of four
+      // leg pieces, a different one each week of the month
+      { rotate: WED_WODS },
       // THE METCON (2026-10-11, his ask: "are we missing metcons?" — the
       // week's only required one was a 4-minute Tabata). A rotating 4–8
       // minute piece closes the leg day, CrossFit-style: AMRAP, EMOM, a
@@ -1577,7 +2057,7 @@ export const DENSITY40_SESSIONS = [
       // stay upright). Saturday's sprints never share a movement with it.
       // `morning` (2026-12-02): with the thruster and the burpee in the pool,
       // the whole slot sits out in the first waking hour
-      { finisher: true, conditioning: true, morning: true, rotate: WED_METCONS },
+      { finisher: true, conditioning: true, morning: true, rotate: WED_METCON_WEEKS },
     ],
   },
   {
@@ -1589,7 +2069,7 @@ export const DENSITY40_SESSIONS = [
     name: 'Back & Shoulders',
     freq: 'Thu · pull-up anchor',
     blurb:
-      'Second pull day. Strict pull-ups with laterals in their rest, a fifteen-minute EMOM of pulldowns, rows, Y-raises, hammer curls and band laterals, then the three core holds. Nothing loads the back.',
+      'Second pull day. Strict pull-ups with laterals in their rest, then pulldowns, rows, raises and curls — an EMOM, a giant set, a for-time week or a ladder — then the three core holds. Nothing loads the back.',
     blocks: [
       { rotate: THU_WARMUPS },
       ANCHOR(
@@ -1611,30 +2091,10 @@ export const DENSITY40_SESSIONS = [
         ],
         { warmupRounds: 0, intervalSecs: 120 },
       ),
-      {
-        mode: 'emom',
-        name: 'Back EMOM',
-        isPiece: true,
-        formatLabel: 'EMOM',
-        rounds: 3,
-        changeoverSecs: 45,
-        members: [
-          { ex: 'lat-pulldown', reps: '10' },
-          { ex: 'chest-supported-row', reps: '10' },
-          {
-            ex: 'incline-y-raise',
-            reps: '10',
-            note: 'Chest on the bench, thumbs up, arms in a Y. Light — the rear delts tire fast.',
-          },
-          { ex: 'hammer-curl', reps: '10' },
-          {
-            ex: 'band-lateral-raise',
-            reps: '15',
-            logWeight: false,
-            note: 'Strict, a beat at the top.',
-          },
-        ],
-      },
+      // the back piece — a different one each week of the month; the
+      // engine week adds a for-time half
+      { rotate: THU_WODS },
+      { rotate: THU_ENGINE },
       // THE CORE HOLDS (2026-12-02, review): one of each, so the trunk work
       // runs Thursday and Saturday whether or not Night Back happens — it is
       // optional, and the back work that depended on it fading out is the
@@ -1649,7 +2109,7 @@ export const DENSITY40_SESSIONS = [
     name: 'Full Body III',
     freq: 'Fri · press anchor',
     blurb:
-      'Press day. Jumps and bounds, the incline press with laterals in its rest, then front-rack reverse lunges and push-ups while the legs are fresh. No hinge today: Monday has it.',
+      'Press day. Jumps and bounds, the incline press with laterals in its rest, then lunges and push-ups while the legs are fresh — a different piece each week. No hinge today: Monday has it.',
     blocks: [
       // a different warm-up each week, same job (round 3, his ask)
       { rotate: FRI_WARMUPS },
@@ -1714,51 +2174,8 @@ export const DENSITY40_SESSIONS = [
       ),
       // LEGS RIGHT AFTER THE PRESS (2026-11-10, his call: "I'd rather have big
       // compounds at the start … so I do them with the highest energy").
-      // They were the last block, ~30 minutes in; now they follow the anchor,
-      // which still goes first (the anchor-first rule). Three rounds since
-      // the three-set cap.
-      SET(
-        'Legs & Push-Ups',
-        3,
-        [
-          // FRONT-RACK REVERSE LUNGES (2026-12-02, his call: the Bulgarian
-          // felt static). Same quads and glutes, stepping; the front rack keeps
-          // the torso upright — and Friday has no front squat, so the mid-back
-          // carries one rack this week day, not two
-          {
-            ex: 'db-front-rack-lunge',
-            reps: '8/leg',
-            note: 'Right leg first — left matches its reps. Elbows up, step BACK. Upper back tiring? Rest the DBs on your shoulders between legs.',
-            // amber (round-4 physio QA): a stiff morning takes the rack off
-            // the mid-back — DBs at the sides, shorter range
-            amberEx: 'db-split-squat',
-            amberReps: '8/leg',
-            amberNote:
-              'DBs at your sides, a shorter range, 3–4 reps left. Any back pull ends the set.',
-            alts: [
-              { ex: 'rfe-split-squat', reps: '8/leg' },
-              { ex: 'db-split-squat', reps: '8/leg' },
-            ],
-          },
-          // 2026-12-02: the pulldown moved to Tuesday and Thursday, the
-          // pull-ups to Thursday — Thursday pulls, Friday pushes
-          {
-            ex: 'elevated-pushup',
-            reps: '12',
-            logWeight: false,
-            note: 'Twelve smooth? Wear the backpack.',
-          },
-        ],
-        // 20 s: the DBs go down, the feet go up on the box. 70 s rest keeps
-        // the lunge (spine-loaded: a front rack) 2:30 apart. NO HEAVY WEEK
-        // (review): slow heavy lowering the day before Saturday's turns and
-        // back extensions; the rep-out reaches only the push-ups
-        {
-          betweenSecs: 20,
-          restSecs: 70,
-          formats: ['sets', 'sets-repout'],
-        },
-      ),
+      // A different legs-and-push-ups piece each week of the month.
+      { rotate: FRI_WODS },
       // (the dips, pull-ups and calves left Friday on 2026-12-02: the dips
       // open Tuesday, the pull-ups open Thursday, the calves ride Monday's
       // hinge and Thursday's pull-ups)
@@ -1774,7 +2191,7 @@ export const DENSITY40_SESSIONS = [
     name: 'Suicides & Carries',
     freq: 'Sat · conditioning',
     blurb:
-      'Conditioning day. A short core primer, suicides on a 75-second clock (rain: high knees or shadow boxing), carries, back extensions and leg raises.',
+      'Conditioning day. A short core primer, suicides on a 75-second clock — three weeks in four with a partner move in each round (rain: high knees or shadow boxing) — carries, back extensions and leg raises.',
     // the conditioning day: no heavy lift to anchor it — the suicides are its
     // main piece, the back extensions its strength work
     noAnchor: true,

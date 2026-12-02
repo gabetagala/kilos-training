@@ -948,7 +948,12 @@ describe('rotation (the mechanism outlives the hinge)', () => {
   // suicides rotate by WEEK (twelve variants: the effort climbs by phase).
   // Wednesday's pool became four 4-minute pieces, the thruster and the
   // burpee among them (his call), and the ring rows left it.
-  it('the anchors are fixed; only the warm-ups and Wednesday\'s Tabata rotate', () => {
+  // 2026-12-02, THE FOUR-WEEK LOOP (his ask: "try not to repeat any workout
+  // for 1 month"): the anchors stay fixed, and everything after them rotates
+  // — each day's piece is a pool of four, served one per block week, so the
+  // same four come back each month to beat. Wednesday's metcon pool runs
+  // twelve deep (month 2 on brings a burpee or thruster piece every week).
+  it('the anchors are fixed; the warm-ups, the pieces and the finishers rotate', () => {
     const ANCHOR = {
       'd40-a1': 'pull-up-bw',
       'd40-tue': 'ring-dip',
@@ -957,16 +962,23 @@ describe('rotation (the mechanism outlives the hinge)', () => {
       'd40-c1': 'incline-db-press',
     };
     expect(DENSITY40_SESSIONS.map((s) => sessionVariantCount(s))).toEqual([
-      4, 4, 4, 4, 4, 12,
+      4, 4, 12, 4, 4, 12,
     ]);
     for (const s of DENSITY40_SESSIONS) {
       const rotating = s.blocks.filter((b) => b.rotate);
       // the first block is always the warm-up pool
       expect(s.blocks[0].rotate, s.id).toHaveLength(4);
-      // (the anchor is a one-spec pool — a wrapper, not a rotation)
+      // (the anchor is a one-spec pool — a wrapper, not a rotation); every
+      // other pool is a finisher or a month of pieces (a null sits a week out)
       expect(
-        rotating.every((b) => b === s.blocks[0] || b.finisher || b.rotate.length === 1),
-        `${s.id}: only the warm-up and a finisher rotate`,
+        rotating.every(
+          (b) =>
+            b === s.blocks[0] ||
+            b.finisher ||
+            b.rotate.length === 1 ||
+            (b.rotate.length === 4 && b.rotate.every((v) => v === null || v.isPiece)),
+        ),
+        `${s.id}: only the warm-up, the pieces and a finisher rotate`,
       ).toBe(true);
     }
     for (const s of DENSITY40_SESSIONS) {
@@ -980,7 +992,21 @@ describe('rotation (the mechanism outlives the hinge)', () => {
         );
       }
       if (s.noAnchor) continue;
-      expect(buildStepQueue(s, {}, 4), s.id).toEqual(buildStepQueue(s, {}, 0));
+      // next month serves the same four (Wednesday's metcon aside: its
+      // month-2 pool is checked below)
+      const strip = (q) => q.filter((st) => !st.conditioning);
+      expect(strip(buildStepQueue(s, {}, 4)), s.id).toEqual(strip(buildStepQueue(s, {}, 0)));
+      // …and inside a month, no two weeks serve the same piece
+      const pieceNames = (v) =>
+        [
+          ...new Set(
+            buildStepQueue(s, {}, v)
+              .filter((st) => st.kind === 'work' && !st.warmup && st.piece !== 'The Anchor')
+              .map((st) => st.piece ?? st.blockLabel)
+              .filter(Boolean),
+          ),
+        ].join('+');
+      expect(new Set([0, 1, 2, 3].map(pieceNames)).size, s.id).toBe(4);
     }
     // Saturday: the suicides — five in weeks 1–4, six after, the effort
     // stepping ~70% → ~80% and holding there: the turns cap it (review,
@@ -1290,9 +1316,14 @@ describe('the cable leg curl', () => {
         .filter((b) => b?.members)
         .flatMap((b) => b.members.filter((m) => m.ex === 'cable-leg-curl').map((m) => [s.id, b, m])),
     );
-    // 2026-12-02: its partner is the weighted step-up now
+    // 2026-12-02: its partner is the weighted step-up now — and it stays in
+    // all four of Wednesday's leg pieces (the four-week loop): the hamstrings
+    // sit exactly at their weekly target
     expect(curls.map(([id, b, m]) => [id, b.name, m.reps, !!m.fixedReps])).toEqual([
       ['d40-b1', 'Step-Up & Curl', '10/leg', false], // 45-min round: 10/leg
+      ['d40-b1', 'Lunge & Curl', '10/leg', false],
+      ['d40-b1', 'Step-Up EMOM', '10/leg', false],
+      ['d40-b1', 'Heavy Step-Ups', '10/leg', false],
     ]);
     for (const [, , m] of curls) expect(m.ladderCap).toBeUndefined();
     expect(JSON.stringify(DENSITY40_SESSIONS)).not.toContain('slider-leg-curl');
@@ -1611,7 +1642,9 @@ describe('Density 40 program', () => {
         const manual = buildStepQueue(session, {}, v).filter(
           (s) => s.kind === 'work' && s.manual && s.logWeight === true,
         );
-        if (['d40-b1', 'd40-c1'].includes(session.id)) {
+        // week A on Wed and Fri is a SETS piece (the four-week loop puts
+        // their other weeks on a clock or a heavy week)
+        if (v === 0 && ['d40-b1', 'd40-c1'].includes(session.id)) {
           expect(manual.length, session.id).toBeGreaterThan(0);
         }
         for (const s of manual) {
@@ -1916,15 +1949,16 @@ describe('exercise swaps (sanctioned alternates)', () => {
     expect(
       a1.blocks.flatMap((b) => b.rotate || [b]).find((b) => b?.name === 'Wings').members[0],
     ).toMatchObject({ ex: 'chest-supported-row', reps: '10', alts: [{ ex: 'ring-row', reps: '10' }] });
-    // the un-swapped step-up runs heavy (~70% of 8/leg) in Wednesday's week 2
-    const row = buildStepQueue(applyFormats(getProgramSession('d40-b1'), 2), {}, 1).filter(
+    // the un-swapped step-up runs heavy (~70% of 8/leg) in Wednesday's week 4
+    // — Heavy Step-Ups, the fourth piece of the loop (2026-12-02)
+    const row = buildStepQueue(applyFormats(getProgramSession('d40-b1'), 4), {}, 3).filter(
       (s) => s.exId === 'box-step-up' && s.countsAsSet,
     );
     expect(row.map((s) => s.reps)).toEqual(['6/leg', '6/leg', '6/leg']);
     // a loaded alt (the split squat it replaced) takes the heavy week by its
     // OWN prescription
-    const shaped = applyFormats(getProgramSession('d40-b1'), 2);
-    const q = buildStepQueue(shaped, { 'box-step-up': 'db-split-squat' }, 1);
+    const shaped = applyFormats(getProgramSession('d40-b1'), 4);
+    const q = buildStepQueue(shaped, { 'box-step-up': 'db-split-squat' }, 3);
     const split = q.filter((s) => s.exId === 'db-split-squat' && s.countsAsSet);
     expect(split).toHaveLength(3);
     for (const s of split) {

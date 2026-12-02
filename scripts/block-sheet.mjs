@@ -412,6 +412,11 @@ numbers describe the six days you'll actually train, not the best case.
 </div>
 
 <div class="note">
+<strong>No day repeats inside a month.</strong> Each day keeps its main lift for all
+twelve weeks; everything after it is one of four pieces, one per week, and the same four
+come back next month to beat. From month 2, Wednesday's metcon has a burpee or thruster
+piece every week.
+<br><br>
 <strong>Rotation is anchored to the block week, not to how many sessions you've
 done</strong> — so a missed week can't desync this sheet from the app. Everything above is
 generated from the live program data by <code>scripts/block-sheet.mjs</code>; rerun it

@@ -465,8 +465,9 @@ export function createStepEngine(exercises = {}) {
                   ? block.warmupIntervalSecs
                   : (r.intervalSecs ?? interval),
               emom: true,
-              // an EMOM-day set is a real superset set (round-6 coach QA:
-              // logged as "eased", its heavy weeks never progressed): it
+              // an EMOM set in a piece is a real superset set (round-6 coach
+              // QA, from the retired EMOM day: logged as "eased", its heavy
+              // weeks never progressed): it
               // confirms its reps on the REPS DONE row, carries its heavy
               // flag, and earns a target like any other
               // …and so is a set in a piece BUILT as an EMOM (2026-12-02: the
@@ -474,9 +475,7 @@ export function createStepEngine(exercises = {}) {
               // EMOMs, on a clock — without this their loads never earned a
               // target). Ballistic and conditioning pieces stay out: jumps and
               // metcons have no load to progress.
-              ...((block.emomDay ||
-                (block.isPiece && !block.ballistic && !block.conditioning)) &&
-              !warm
+              ...(block.isPiece && !block.ballistic && !block.conditioning && !warm
                 ? { build: true, ...(r.heavy ? { heavy: true } : {}) }
                 : {}),
               // the heavy slot — the one place load progression is suggested
@@ -548,12 +547,15 @@ export function createStepEngine(exercises = {}) {
               secs: interval - at,
               emom: true,
               pair: true,
-              build: true,
+              // a timed partner move (Saturday's, 2026-12-02) logs nothing
+              build: pr.logWeight !== false,
               piece: block.name,
               pieceFormat: lead.pieceFormat,
               phase: 'PAIR',
               meta: `PAIR · ROUND ${round} OF ${block.rounds}`,
               reps: pr.reps,
+              // …and the voice says "twenty seconds", not "twenty reps"
+              ...(pr.workSecs ? { workSecs: pr.workSecs } : {}),
               cueNote: pr.note,
               logWeight: pr.logWeight !== false,
               countsAsSet: true,
@@ -845,8 +847,10 @@ export function createStepEngine(exercises = {}) {
           ? [
               {
                 name: `+ ${name(block.pair.ex)}`,
+                // a one-minute clock says "minute"; Saturday's 75 s rounds
+                // say "round" (2026-12-02)
                 detail: block.pair.every
-                  ? `${block.pair.reps} every ${block.pair.every === 2 ? 'other' : `${block.pair.every}th`} minute`
+                  ? `${block.pair.reps} every ${block.pair.every === 2 ? 'other' : `${block.pair.every}th`} ${(block.intervalSecs ?? 60) === 60 ? 'minute' : 'round'}`
                   : `${block.pair.reps} in the rest`,
               },
             ]

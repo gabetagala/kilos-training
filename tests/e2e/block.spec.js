@@ -220,9 +220,11 @@ const PRESS_SLOTS = [
   /The Anchor/,
   /30° Incline DB Press/, // the FIXED anchor, every week
   /\+ DB Lateral Raise 12 in the rest/, // the pair
-  /Legs & Push-Ups/, // 2026-11-10: legs straight after the press, big lifts first
-  /DB Front-Rack Reverse Lunge/, // 2026-12-02: for the Bulgarian
-  /Feet-Elevated Push-Up/,
+  // 2026-11-10: legs straight after the press, big lifts first — since
+  // 2026-12-02 one of four pieces, a different one each week of the month
+  /Legs & Push-Ups|Lunge EMOM|Lunge & Release|Legs & Lungs/,
+  /Reverse Lunge/, // 2026-12-02: for the Bulgarian
+  /Push-Up/,
 ];
 function expectPressSlots(t) {
   let at = 0;
@@ -249,49 +251,61 @@ test('week 1: everything runs plain SETS — nothing heavy or maxed on first exp
   expect(t).not.toContain('Romanian Deadlift');
 });
 
-// 2026-12-02 (review): Friday's lunge lost its heavy week — slow heavy
-// lowering the day before Saturday's turns — so the superset runs SETS ↔
-// LAST SET MAX, and only the push-ups ever max
-test('week 2 is the rep-out week for legs & push-ups — the lunge never goes heavy', async ({ page }) => {
+// THE FOUR-WEEK LOOP (2026-12-02): Friday's legs piece changes every week of
+// the month. The lunge never goes heavy (review: slow heavy lowering the day
+// before Saturday's turns) and never goes for time (it holds DBs).
+test('week 2: the lunges go on a clock — Lunge EMOM, diamond push-ups', async ({ page }) => {
   const t = await pressOverview(page, 2);
   console.log('FRI wk2:', t?.slice(-260));
-  expect(t.match(/LAST SET MAX/g)).toHaveLength(1);
-  expect(t).toContain('Legs & Push-Ups LAST SET MAX · 3 rounds');
+  expect(t).toContain('Lunge EMOM EMOM 8 · 3 rounds');
   expect(t).toContain('DB Front-Rack Reverse Lunge 8/leg'); // never ~70%
-  expect(t).not.toContain('HEAVY');
-  expect(t).not.toContain('for time');
+  expect(t).toContain('Diamond Push-Up 12');
+  expect(t).not.toMatch(/HEAVY|LAST SET MAX|for time/);
   expectPressSlots(t);
 });
 
-test('week 3: nothing on Friday goes for time — plain SETS again', async ({ page }) => {
+// 2026-12-02 (review): the superset runs LAST SET MAX on its rep-out week,
+// and only the push-ups ever max
+test('week 3 is the rep-out week — Lunge & Release, the lunge never maxes', async ({ page }) => {
   const t = await pressOverview(page, 3);
   console.log('FRI wk3:', t?.slice(-260));
-  expect(t).not.toContain('for time');
-  expect(t).toContain('Legs & Push-Ups SETS · 3 rounds');
-  expect(t).not.toMatch(/HEAVY|LAST SET MAX/);
+  expect(t.match(/LAST SET MAX/g)).toHaveLength(1);
+  expect(t).toContain('Lunge & Release LAST SET MAX · 3 rounds');
+  expect(t).toContain('DB Reverse Lunge 8/leg');
+  expect(t).toContain('Hand-Release Push-Up 12');
+  expect(t).not.toMatch(/HEAVY|for time/);
   expectPressSlots(t);
 });
 
-// Wings is hypertrophy work, and hypertrophy work is never rushed (2026-10-10,
-// coach QA). 2026-12-02 (the 30-minute day): Wings runs on a six-minute
-// clock every week — the row and the push-ups a minute each, three rounds —
-// so it has no rep-out week and never goes for time.
-test('Monday\'s Wings never runs for time — a six-minute EMOM every week', async ({ page }) => {
+test('week 4 is the engine week — high knees close every round', async ({ page }) => {
+  const t = await pressOverview(page, 4);
+  console.log('FRI wk4:', t?.slice(-260));
+  expect(t).toContain('Legs & Lungs EMOM 11 · 3 rounds');
+  expect(t).toContain('High Knees 40s');
+  expect(t).not.toMatch(/HEAVY|LAST SET MAX|for time/);
+  expectPressSlots(t);
+});
+
+// Monday's rows and push-ups are hypertrophy work, and hypertrophy work is
+// never rushed (2026-10-10, coach QA). 2026-12-02: the four-week loop gives
+// Monday four pieces — Wings, Row & Release, Clap & Row, Wings Ladder — and
+// the row is in every one, so none of them can ever go for time.
+test('Monday\'s week-3 piece never runs for time — Clap & Row, a six-minute EMOM', async ({ page }) => {
   await openProgram(page, { startWeeksAgo: 2 }); // week 3
   await page.locator('[data-d40="d40-a1"]').click();
   await page.locator('#sp-start').click();
   for (let i = 0; i < 60; i++) {
     const head = (await page.locator('#rp-session-name').textContent()) || '';
     const meta = (await page.locator('#rp-meta').textContent()) || '';
-    if (/WINGS/.test(head) && /ROUND 1 OF 3/.test(meta)) break;
+    if (/CLAP & ROW/.test(head) && /ROUND 1 OF 3/.test(meta)) break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(60);
   }
-  await expect(page.locator('#rp-session-name')).toHaveText('WINGS');
+  await expect(page.locator('#rp-session-name')).toHaveText('CLAP & ROW');
   await expect(page.locator('#rp-meta')).toContainText('MIN 1 OF 6 · ROUND 1 OF 3');
   await expect(page.locator('#rp-meta')).not.toContainText('FOR TIME');
   await page.locator('#rp-overview-btn').click();
-  await expect(page.locator('#rpo-list')).toContainText('Wings EMOM 6 · 3 rounds');
+  await expect(page.locator('#rpo-list')).toContainText('Clap & Row EMOM 6 · 3 rounds');
   await expect(page.locator('#rpo-list')).not.toContainText('LAST SET MAX');
   await expect(page.locator('#rpo-list')).not.toContainText('for time');
 });

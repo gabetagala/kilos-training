@@ -667,6 +667,8 @@ const SPINE_LIFTS = new Set([
   'db-split-squat',
   'rfe-split-squat',
   'db-front-rack-lunge',
+  // the four-week loop (2026-12-02): DBs in hand, the split squat's cousin
+  'db-reverse-lunge',
 ]);
 // The first back answer within 48 h of the last session counts as its
 // morning-after; none at all → today's own check decides (round-3 plan QA).
@@ -4376,8 +4378,11 @@ function rhRenderStep() {
   // a heavy-lift set starts at its target; he taps down only for a miss
   const arRow = document.getElementById('rp-anchor-reps');
   // the anchor AND its pair log the reps he actually did
+  // (a timed partner move logs nothing — Saturday's, 2026-12-02 — so it
+  // gets no row to fill mid-run)
   const showAR =
     (step.anchor || step.pair || (step.build && step.emom)) &&
+    !(step.pair && step.logWeight === false) &&
     step.kind === 'work' &&
     step.phase !== 'RAMP' &&
     !step.logReps;
@@ -6227,7 +6232,9 @@ function spRenderBack() {
     ? 'jumps'
     : hasSuicides
       ? 'suicides'
-      : 'power lifts';
+      : ids.has('power-pushup')
+        ? 'explosive push-ups'
+        : 'power lifts';
   const hasMetcon = [...slots, ...todays].some(
     (b) => b.conditioning && !b.ballistic,
   );
@@ -6244,6 +6251,10 @@ function spRenderBack() {
     ids.has('box-step-up') && 'the step-ups a glute bridge',
     ids.has('rfe-split-squat') && 'the rear-foot split squat a regular one',
     ids.has('db-front-rack-lunge') && 'the lunges a DB split squat',
+    // the four-week loop's reverse lunge: on squat day a glute bridge (the
+    // squat already became the split squat), on Friday a DB split squat
+    ids.has('db-reverse-lunge') &&
+      `the reverse lunges ${ids.has('front-squat') ? 'a glute bridge' : 'a DB split squat'}`,
     ids.has('back-extension') && 'back extensions become holds',
     hasFolds && 'the folds sit out',
   ].filter(Boolean);

@@ -195,10 +195,10 @@ test('the anchor stays fixed as the weeks advance — only its reps and the deli
   // 2026-12-02: the hinge on its own clock every week — never heavy
   expect(wk4).toMatch(/Hinge E2:30 \d+ · 3 rounds/);
   expect(wk4).toContain('Romanian Deadlift 8'); // the hinge never goes heavy
-  expect(wk4).toContain('Wings EMOM 6 · 3 rounds'); // the three-set cap, on a clock
-  // round 5: Wings' push-up is feet-elevated; the pull-aparts left Wings
-  // (2026-12-02)
-  expect(wk4).toMatch(/Chest-Supported DB Row\s*10\s*Feet-Elevated Push-Up\s*12/);
+  // the four-week loop (2026-12-02): week 4 serves Wings Ladder — the same
+  // row and feet-up push-ups, three rounds, reps stepping down each round
+  expect(wk4).toContain('Wings Ladder EMOM ↓ 6 · 3 rounds');
+  expect(wk4).toMatch(/Chest-Supported DB Row\s*11→9\s*Feet-Elevated Push-Up\s*13→11/);
   expect(wk4).not.toMatch(/HEAVY|for time|Prime/);
 });
 

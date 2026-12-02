@@ -286,6 +286,8 @@ const SPINE_LOADED = [
   // optional WOD and the tests; Wednesday's weighted ones come round ~3:10
   // apart by construction — a set a leg, the curls, 70 s.)
   'db-thruster',
+  // the four-week loop (2026-12-02): DBs at the sides, like the DB split squat
+  'db-reverse-lunge',
 ];
 // The loaded ballistics — explosive DB lifts. Never on a Back & Hips day, at
 // most one loaded-ballistic-or-heavy-hinge family per lift day (physio QA).
@@ -538,10 +540,12 @@ const ANCHOR_IDS = new Set(
     for (const b of s.blocks) {
       for (const v of b.rotate || [b]) {
         if (v?.mode !== 'emom') continue;
-        const interval = v.intervalSecs ?? 60;
         const desc = (v.formats || []).includes('emom-desc');
         const heavy = (v.formats || []).includes('emom-heavy');
         for (const m of v.members || []) {
+          // a member may bring its own clock (a per-leg lunge's 90 s) — the
+          // engine runs it on that, so the budget reads it too
+          const interval = m.intervalSecs ?? v.intervalSecs ?? 60;
           if (m.secs != null && m.secs > interval * 0.75) {
             bad.push(`${s.id} ${v.name} ${m.ex} ${m.secs}s work in ${interval}s`);
           }
@@ -699,7 +703,9 @@ const CABLE_SETUP = {
       if (strict && splitBlocks.size > 1) bad.push(`${w} ${s.id} two split-squat blocks`);
       for (const st of q) {
         if (st.kind !== 'work') continue;
-        if (EXPLOSIVE.includes(st.exId) || JUMPS.includes(st.exId) || st.amrap || st.bail || String(st.pieceFormat || '').startsWith('TABATA'))
+        // FOR TIME too (2026-12-02, the four-week loop's review): a reduced
+        // day's time would become the "LAST" the full week is asked to beat
+        if (EXPLOSIVE.includes(st.exId) || JUMPS.includes(st.exId) || st.amrap || st.bail || String(st.pieceFormat || '').startsWith('TABATA') || /FOR TIME/.test(String(st.pieceFormat || '')))
           bad.push(`${w} ${s.id} ${st.exId}`);
         if (st.heavy || /MAX SET|HEAVY/.test(String(st.meta || '')) || /LAST SET|Heavy week/.test(String(st.cueNote || '')))
           bad.push(`${w} ${s.id} ${st.exId} effort format`);
@@ -712,7 +718,16 @@ const CABLE_SETUP = {
       }
     }
   }
-  check('RESTRICTIONS', 'amber and tired days serve nothing ballistic, scored or maxed — amber nothing spine-heavy', bad.length === 0, bad.slice(0, 3).join(', '));
+  // …and before the back check is answered, nothing races either
+  for (let w = 1; w <= BLOCK_WEEKS; w++) {
+    for (const s of DENSITY40_SESSIONS) {
+      const u = applyUnchecked(applyFormats(applyPhase(s, phaseOf(w)), w));
+      for (const st of buildStepQueue(u, {}, w - 1)) {
+        if (/FOR TIME/.test(String(st.pieceFormat || ''))) bad.push(`unchecked wk${w} ${s.id} ${st.exId}`);
+      }
+    }
+  }
+  check('RESTRICTIONS', 'amber, tired and unchecked days serve nothing ballistic, scored or maxed — amber nothing spine-heavy', bad.length === 0, bad.slice(0, 3).join(', '));
 }
 
 // REHAB DAYS ARE AXIALLY QUIET (2026-08-11; widened 2026-08-14). The
@@ -947,7 +962,10 @@ const CABLE_SETUP = {
         if (!v?.pair) continue;
         const lift = v.members[0].ex;
         const iv = v.intervalSecs ?? 60;
-        const rest = iv - (v.pair.at ?? 45) - (parseInt(v.pair.reps, 10) || 0) * 3;
+        // a timed partner move says how long it works (`workSecs`); a rep
+        // pair is costed at 3 s a rep
+        const work = v.pair.workSecs ?? (parseInt(v.pair.reps, 10) || 0) * 3;
+        const rest = iv - (v.pair.at ?? 45) - work;
         // axial or hinge load — the press stays eligible: its pair leaves
         // real rest (checked below), and nothing in a lateral rushes it
         // …unless it runs on a three-minute clock (2026-12-02, Monday's hinge
@@ -958,7 +976,10 @@ const CABLE_SETUP = {
           bad.push(`${sess.id} ${v.pair.ex} loads the spine`);
         // a cluster's next minute is a mini-set, not a heavy one: the pair
         // only has to leave a real changeover back to the bar (2026-11-16)
-        const need = v.cluster ? 8 : 40;
+        // a conditioning piece's partner (Saturday's suicides, 2026-12-02)
+        // is engine work: 20 s of air before the next run is the point, not
+        // a strength set's 40
+        const need = v.cluster ? 8 : b.conditioning ? 20 : 40;
         if (rest < need) bad.push(`${sess.id} ${v.pair.ex} leaves ${rest}s`);
       }
     }
@@ -1411,6 +1432,41 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
   }
   const avg = Math.round((pcts.reduce((a, b) => a + b, 0) / pcts.length) * 100);
   check('VARIETY', 'every week feels meaningfully different from the last', avg >= 15, `${avg}% new week-to-week`);
+}
+// THE FOUR-WEEK LOOP (2026-12-02, his ask: "try not to repeat any workout
+// for 1 month … like CrossFit, BUT it still hits my goals"). Inside every
+// month of the block, each training day serves four different workouts —
+// judged on the work after the warm-up, so a new warm-up alone never passes
+// for a new day — while its anchor lift stays the same, because a lift that
+// changes every week can't be tracked (the goals checks above prove the
+// "still hits my goals" half, every week).
+{
+  const repeats = [];
+  const drift = [];
+  const work = (q) =>
+    q
+      .filter((st) => st.kind === 'work' && !st.warmup && st.piece !== 'The Anchor' && st.phase !== 'RAMP')
+      .map((st) => `${st.exId}|${st.reps ?? st.secs}|${st.piece ?? ''}|${st.pieceFormat ?? ''}`)
+      .join(',');
+  const lift = (q) => q.find((st) => st.piece === 'The Anchor' && st.countsAsSet)?.exId ?? '';
+  for (const s of DENSITY40_SESSIONS) {
+    for (let m = 0; m < BLOCK_WEEKS / 4; m++) {
+      const sigs = new Map();
+      const lifts = new Set();
+      for (let w = m * 4 + 1; w <= m * 4 + 4; w++) {
+        const shaped = applyFormats(applyPhase(s, phaseOf(w)), w);
+        const v = sessionVariantCount(shaped) > 1 ? w - 1 : 0;
+        const q = buildStepQueue(shaped, phaseSwaps(phaseOf(w)), v);
+        const sig = work(q);
+        if (sigs.has(sig)) repeats.push(`${s.id} wk${sigs.get(sig)}=wk${w}`);
+        sigs.set(sig, w);
+        lifts.add(lift(q));
+      }
+      if (lifts.size > 1) drift.push(`${s.id} month ${m + 1}: ${[...lifts].join('/')}`);
+    }
+  }
+  check('VARIETY', 'no training day repeats its workout inside a month', repeats.length === 0, repeats.slice(0, 4).join(', ') || '4 different workouts a day, every month');
+  check('VARIETY', 'the anchor lift stays the same all month (so it can be tracked)', drift.length === 0, drift.slice(0, 3).join(', '));
 }
 {
   const fins = new Set();

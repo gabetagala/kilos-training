@@ -481,7 +481,8 @@ describe('the short Friday', () => {
     const names = blocksOf(short).map((b) => b.name);
     expect(names).not.toContain('Jumps');
     // four rotating warm-ups (round 3), then the press and the legs (big
-    // compounds first, 2026-11-10; the dips moved to Tuesday, 2026-12-02)
+    // compounds first, 2026-11-10; the dips moved to Tuesday, 2026-12-02) —
+    // the legs as a month of four pieces (the four-week loop, 2026-12-02)
     expect(names).toEqual([
       'Warm-Up',
       'Warm-Up',
@@ -489,6 +490,9 @@ describe('the short Friday', () => {
       'Warm-Up',
       'The Anchor',
       'Legs & Push-Ups',
+      'Lunge EMOM',
+      'Lunge & Release',
+      'Legs & Lungs',
     ]);
     // every warm-up loses its springs (the pogo and the easy broad jumps),
     // keeps the rest of its shape
@@ -622,15 +626,16 @@ describe('the amber day, round 2', () => {
         }
       }
     }
-    // the concrete case (2026-12-02): Wednesday week 2 runs Step-Up & Curl
-    // HEAVY (the curl 10/leg → 7/leg)
-    const su = (s) => blocksOf(s).find((b) => b.name === 'Step-Up & Curl');
-    const heavy = applyFormats(getProgramSession('d40-b1'), 2);
+    // the concrete case (2026-12-02): Wednesday week 4 runs Heavy Step-Ups
+    // (the curl 10/leg → 7/leg) — the fourth piece of the four-week loop
+    // — and an amber day serves it under its plain name: it isn't heavy then
+    const su = (s, name = 'Heavy Step-Ups') => blocksOf(s).find((b) => b.name === name);
+    const heavy = applyFormats(getProgramSession('d40-b1'), 4);
     expect(su(heavy).members.find((m) => m.ex === 'cable-leg-curl').reps).toBe('7/leg');
-    expect(su(applyAmber(heavy)).members.find((m) => m.ex === 'cable-leg-curl').reps).toBe(
-      '10/leg',
-    );
-    expect(su(applyAmber(heavy)).formatLabel).toBe('SETS');
+    const calm = su(applyAmber(heavy), 'Step-Ups & Curls');
+    expect(calm.members.find((m) => m.ex === 'cable-leg-curl').reps).toBe('10/leg');
+    expect(calm.formatLabel).toBe('SETS');
+    expect(su(applyAmber(heavy))).toBeUndefined();
   });
 
   it('Back & Hips: the back extension becomes 3 × 20 s holds on Saturday only', () => {
@@ -669,7 +674,10 @@ describe('the tired day', () => {
       const tired = applyTired(base);
       expect(tired.dose).toBe('tired');
       for (const b of blocksOf(tired)) {
-        const was = blocksOf(base).find((x) => x.name === b.name && x.ex === b.ex);
+        // a piece whose name promised a format serves its plainName (2026-12-02)
+        const was = blocksOf(base).find(
+          (x) => (x.name === b.name || x.plainName === b.name) && x.ex === b.ex,
+        );
         const at = `${base.id} ${b.name || b.ex}`;
         if (b.isPiece && !b.warmup && !b.anchor) {
           // one round off every working piece, never below one
@@ -1164,5 +1172,29 @@ describe('applyUnchecked', () => {
     expect(buildStepQueue(u, {}, 2).some((st) => st.exId === 'farmer-carry')).toBe(true);
     expect(buildStepQueue(u, {}, 0).some((st) => st.blockLabel === 'Arms & Delts')).toBe(true);
     expect(buildStepQueue(u, {}, 0).some((st) => st.exId === 'pallof-press')).toBe(true);
+  });
+});
+
+// THE FOUR-WEEK LOOP'S REVIEW (2026-12-02): a reduced day never races — a
+// tired or unchecked time would become the "LAST" the full week is asked to
+// beat — and a piece whose name promised a format the dose takes away is
+// served under its plain name.
+describe('reduced days and the loop', () => {
+  const doses = { short: applyShort, amber: applyAmber, tired: applyTired, unchecked: applyUnchecked };
+  it('no dose serves a for-time piece, and no format-named piece keeps its name', () => {
+    for (const base of DENSITY40_SESSIONS) {
+      for (let w = 1; w <= 12; w++) {
+        const shaped = applyFormats(base, w);
+        for (const [name, dose] of Object.entries(doses)) {
+          const q = buildStepQueue(dose(shaped), {}, w - 1);
+          const at = `${base.id} wk${w} ${name}`;
+          expect(q.some((st) => /FOR TIME/.test(st.pieceFormat || '')), at).toBe(false);
+          if (name === 'unchecked') continue; // keeps its format (only racing goes)
+          for (const st of q) {
+            expect(st.piece || '', at).not.toMatch(/For Time|Ladder|Heavy/);
+          }
+        }
+      }
+    }
   });
 });

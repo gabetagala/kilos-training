@@ -61,6 +61,11 @@ export const MUSCLE_ALIASES = {
   Suicides: 'Legs',
   'DB Thruster': 'Legs',
   Burpee: 'Legs',
+  'Hand-Release Push-Up': 'Chest',
+  'DB Curl to Press': 'Biceps',
+  'Strict Chin-Up': 'Back',
+  'DB Reverse Lunge': 'Legs',
+  'Lateral Shuffle': 'Legs',
   'Cable Leg Curl': 'Legs',
   'Skater Bound': 'Legs',
   // BLOCK-01 benchmark movements

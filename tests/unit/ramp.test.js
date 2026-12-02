@@ -101,9 +101,16 @@ describe('applyRamp', () => {
         const pieces = blocksOf(s).filter((b) => b?.isPiece);
         expect(pieces.length).toBeGreaterThan(0);
         for (const p of pieces) {
-          const full = blocksOf(base).find((b) => b?.name === p.name);
+          // a piece whose name promised a format serves its plainName here
+          const full = blocksOf(base).find((b) => b?.name === p.name || b?.plainName === p.name);
+          // a for-time piece (the four-week loop, 2026-12-02) loses one more
+          // round: its EMOM form runs ~40% longer than the real week's
           expect(p.rounds).toBe(
-            Math.max(1, Math.min(RAMP[r].pieceRounds, full.rounds - (3 - r))),
+            Math.max(
+              1,
+              Math.min(RAMP[r].pieceRounds, full.rounds - (3 - r)) -
+                (full.mode === 'fortime' ? 1 : 0),
+            ),
           );
           expect(p.rounds).toBeLessThan(full.rounds);
           if (p.mode === 'emom') expect(p.roundRestSecs).toBe(RAMP_REST_SECS);

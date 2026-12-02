@@ -1,5 +1,48 @@
 # BLOCK 01 — 12 weeks · "Armored V-Taper"
 
+> ⚠️ **2026-12-02 (later the same day) — the four-week loop.** His ask:
+> "more dynamic but hits the same way + builds my engine and body, and try
+> not to repeat any workout for 1 month so it's more varied like CrossFit
+> BUT it still hits my goals." No new gear: barbell, DBs, plates, the rig
+> (pulley, bar, rings), the box.
+>
+> - **The anchor lift stays all block; everything after it rotates.** Each
+>   lift day has four pieces, one per block week (A is the piece the day
+>   had, so week 1 is familiar); the same four come back each month to beat.
+>   Mon: Wings · Row & Release (superset, real rest) · Clap & Row · Wings
+>   Ladder (reps step down). Tue: Upper EMOM · Upper For Time · Upper Giant
+>   Set · Upper Ladder. Wed: Step-Up & Curl · Lunge & Curl · Step-Up EMOM ·
+>   Heavy Step-Ups. Thu: Back EMOM · Back Giant Set · Row & Raise + Back For
+>   Time · Back Ladder. Fri: Legs & Push-Ups · Lunge EMOM · Lunge & Release
+>   (last set max) · Legs & Lungs. Sat: the suicides every week, three weeks
+>   in four with a 20 s partner move in every other 75 s round (bear crawl,
+>   jumping jacks, lateral shuffle) — every other, so the turns stay sharp.
+> - **Reduced days never race** (independent review): short, ramp, amber,
+>   tired and unchecked doses run the for-time pieces on a clock under a
+>   plain name (`plainName`), so no reduced-day time becomes the score to
+>   beat; heavy and ladder weeks go flat the same way.
+> - **New moves, same muscles:** hand-release push-up, DB curl to press,
+>   strict chin-up, DB reverse lunge (DBs at the sides), lateral shuffle. The
+>   curl to press, chin-up and reverse lunge are pace-banned; the reverse
+>   lunge holds the 2:30 floor like the DB split squat.
+> - **Engine:** the for-time weeks (Tue and Thu) run only movements that may
+>   go unpaced — the rows stay on a clock, which is why Thursday's engine
+>   week has two halves. Measured: ~15 → 15–26 min a week in engine work
+>   (avg ~21), plus denser Saturday rounds. Week A of each month adds none.
+> - **Thrusters and burpees:** from month 2, one of them every week
+>   (Wednesday's metcon), same carve-out terms, never after the heavy
+>   step-ups. Rule 7 stands as the rollback.
+> - **Retired:** the EMOM day (2026-10-10) — the loop gives every day an
+>   EMOM week, and an overlay would make "beat last month" compare two
+>   different pieces. The rep-out week lives on Friday's Lunge & Release,
+>   the heavy week on Wednesday's Heavy Step-Ups.
+> - **Measured:** every week still clears every target (lats 13 · chest
+>   15–16.5 · side delts 16 · biceps 15.5 · triceps 12–13.5 · forearm 9–10.5 ·
+>   upper back 11.5–12.5 · quads 9 · glutes 9–10.5 · hams 6). Days 25.8–29.9
+>   min. `scripts/verify-program.mjs` passes 43 checks, two of them new: no
+>   day repeats its workout inside a month, and the anchor stays all month
+>   (and the reduced-day check now also catches FOR TIME and unchecked days).
+
 > ⚠️ **2026-12-02 — six 30-minute days, the rehab at night, dynamic over
 > static.** His calls, one conversation: days "a little bit too long … at
 > the end I'm gassed"; "being a dad … max it out around 30 minutes";
@@ -37,7 +80,8 @@
 >   versions were offered first. On carve-out terms: light DBs, five a
 >   minute on an EMOM, never for time (`OPEN_PACE_BANNED`), in Wednesday's
 >   finisher slot (only a Good morning serves it; the first waking hour
->   drops it), once a month each. Rule 7 is the rollback: two flare-ups →
+>   drops it), once a month each (from month 2: one of them every week — see
+>   the four-week loop above). Rule 7 is the rollback: two flare-ups →
 >   push press / jumping jacks for the rest of the block.
 > - **Suicides** (lines at 5, 10, 15 m, one every 75 s, ~70% → ~80% →
 >   ~80% with faster exits): the line is touched with the FOOT, the turning
@@ -572,7 +616,8 @@ Carried over from the DDD research, in case anything tempts you mid-block.
 toes-to-bar · wall balls.
 *(2026-12-02, his call, against this line: the DB thruster and the burpee
 are back on carve-out terms — light, five at a time, forced-rest clocks
-only, Good mornings only, once a month each — see the note at the top. The
+only, Good mornings only, once a month each in month 1 and one of them a
+week after — see the notes at the top. The
 rest of the list stands.)* All are loaded or dynamic lumbar flexion, and every one
 gets worse as a function of fatigue.
 

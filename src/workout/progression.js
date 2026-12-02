@@ -169,4 +169,7 @@ export const REPS_FIRST = new Set([
   'db-front-rack-lunge',
   'box-step-up',
   'cable-leg-curl',
+  // the four-week loop (2026-12-02): DBs that climb reps before load
+  'db-reverse-lunge',
+  'curl-to-press',
 ]);
