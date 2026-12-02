@@ -20,6 +20,7 @@ import {
   getProgramSession,
   PROGRAM_EXERCISES,
   REST_WEEKDAYS,
+  SKIPPABLE_SESSIONS,
   WEEK_PLAN,
 } from '../../src/workout/program.js';
 import { OPTIONAL_SESSIONS } from '../../src/workout/volume.js';
@@ -2127,7 +2128,9 @@ describe('the Sunday rest day', () => {
     expect(OPTIONAL_SESSIONS.has('sunday')).toBe(true);
     expect(OPTIONAL_SESSIONS.has('night')).toBe(true);
     expect(getRehabSession('sunday').name).toBe('Easy Back');
-    expect(REST_WEEKDAYS).toEqual([0]);
+    // Sunday rests; Saturday is the skip day — a missed one never breaks
+    // the streak (2026-12-02)
+    expect(REST_WEEKDAYS).toEqual([0, 6]);
     expect(WEEK_PLAN.map((d) => d.map((i) => i.session || i.type).join('+'))).toEqual([
       'walk',
       'd40-a1',
@@ -2137,6 +2140,17 @@ describe('the Sunday rest day', () => {
       'd40-c1',
       'd40-sat',
     ]);
+  });
+
+  // THE SKIP DAY (2026-12-02, his call): a busy week may drop Saturday — the
+  // only day without a main lift. verify-program.mjs proves the targets
+  // without it; this pins which day it is and that a done one still counts.
+  it('Saturday is the only skip day, and it has no main lift', () => {
+    expect([...SKIPPABLE_SESSIONS]).toEqual(['d40-sat']);
+    expect(getProgramSession('d40-sat').noAnchor).toBe(true);
+    for (const id of ['d40-a1', 'd40-tue', 'd40-b1', 'd40-thu', 'd40-c1']) {
+      expect(getProgramSession(id).skippable).toBeUndefined();
+    }
   });
 });
 

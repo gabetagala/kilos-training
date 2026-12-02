@@ -2187,11 +2187,18 @@ export const DENSITY40_SESSIONS = [
     // carries and the leg raises stay where the physio QA put them — the
     // extensions Saturday only, never the morning after Monday's RDL. The
     // openers and the folds moved to Night Back (rehab.js).
+    // THE SKIP DAY (2026-12-02, his call): the one day a busy week may drop.
+    // It is the only day without a main lift, and the audited week proves
+    // every target without it except forearms, which keep the MEV floor
+    // (verify-program.mjs, SKIP_WEEK_SHORT). A busy Saturday moves to Sunday
+    // first — the calendar opens any day's session — and the streak walks
+    // past a missed one (REST_WEEKDAYS).
     id: 'd40-sat',
     name: 'Suicides & Carries',
-    freq: 'Sat · conditioning',
+    freq: 'Sat · conditioning · the skip day',
+    skippable: true,
     blurb:
-      'Conditioning day. A short core primer, suicides on a 75-second clock — three weeks in four with a partner move in each round (rain: high knees or shadow boxing) — carries, back extensions and leg raises.',
+      'Conditioning day. A short core primer, suicides on a 75-second clock — three weeks in four with a partner move every other round (rain: high knees or shadow boxing) — carries, back extensions and leg raises. The one day you can skip: busy Saturday, do it Sunday; miss both and the week still hits its targets.',
     // the conditioning day: no heavy lift to anchor it — the suicides are its
     // main piece, the back extensions its strength work
     noAnchor: true,
@@ -2349,10 +2356,12 @@ export const getProgramSession = (id) =>
 // The 2026-11-10 lesson still stands — six training days at ~272 min/week
 // broke him. This week is ~170 min, Tuesday and Thursday load nothing on
 // the spine, and Sunday is a real rest day. ROLLBACK RULE (agreed): if
-// Thursday or Saturday gets skipped two weeks running, or the anchors stall
-// twice in a row, Thursday goes back to rest.
+// Thursday gets skipped two weeks running, or the anchors stall twice in a
+// row, Thursday goes back to rest. (Saturday left the rule the same day: it
+// became the planned skip day — skipping it is the plan, not a warning.)
 //
-// Sunday doesn't break the streak (REST_WEEKDAYS, streak.js). Night Back is
+// Sunday and the skip day don't break the streak (REST_WEEKDAYS, streak.js);
+// a Saturday done is still a day trained. Night Back is
 // not on this calendar: it is the evening's optional item (main.js), and the
 // audited week proves every volume target without it.
 export const WEEK_PLAN = [
@@ -2365,13 +2374,19 @@ export const WEEK_PLAN = [
   /* Sat */ [{ type: 'lift', session: 'd40-sat' }],
 ];
 
+// The days a busy week may drop — Saturday's conditioning day (2026-12-02).
+export const SKIPPABLE_SESSIONS = new Set(
+  DENSITY40_SESSIONS.filter((s) => s.skippable).map((s) => s.id),
+);
+
 // The planned rest days — a weekday with no required session on it. A missed
-// rest day is the plan working, so the streak walks straight past it.
+// rest day is the plan working, so the streak walks straight past it; so is
+// a missed skip day.
 const OPTIONAL_REST = new Set(['sunday']);
 export const REST_WEEKDAYS = WEEK_PLAN.map((items, day) =>
   items.some(
     (i) =>
-      i.type === 'lift' ||
+      (i.type === 'lift' && !SKIPPABLE_SESSIONS.has(i.session)) ||
       (i.type === 'rehab' && !OPTIONAL_REST.has(i.session)),
   )
     ? -1

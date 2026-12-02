@@ -352,7 +352,7 @@ const html = `<!doctype html>
 
 <h1>Kilos · Block 01</h1>
 <p class="sub"><strong>12 weeks · “Armored V-Taper”.</strong> ${fmtDate(start)} ${start.getFullYear()} → ${fmtDate(new Date(start.getTime() + 83 * 864e5))}.</p>
-<p class="sub"><strong>Six days, thirty minutes.</strong> Monday to Saturday, every day the same shape: <strong>warm-up → strength → the main piece → the finish</strong>. Gassed? The finish is the block to skip — the day still counts. <strong>Sunday rests</strong> — a walk. No exercise runs more than three sets.</p>
+<p class="sub"><strong>Six days, thirty minutes.</strong> Monday to Saturday, every day the same shape: <strong>warm-up → strength → the main piece → the finish</strong>. Gassed? The finish is the block to skip — the day still counts. <strong>Sunday rests</strong> — a walk. <strong>Saturday is the skip day</strong>: busy, do it Sunday; miss both and the week still hits every target but forearms. No exercise runs more than three sets.</p>
 <p class="sub"><strong>Night Back · any night · aim for 4 · ~${NIGHT.mins} min.</strong> ${NIGHT.moves}. Floor only, same order every time; Home counts the week's nights.</p>
 <p class="legend" style="margin-top:10px">
 <span><i class="tag" style="position:static">A</i> the rehab days — positional holds, no clock pressure</span>

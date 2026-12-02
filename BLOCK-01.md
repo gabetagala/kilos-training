@@ -1,5 +1,29 @@
 # BLOCK 01 — 12 weeks · "Armored V-Taper"
 
+> ⚠️ **2026-12-02 (last) — Saturday is the skip day.** His call, after the
+> honest rating flagged six days as the biggest risk for a dad: "will we hit
+> every muscle if we remove Saturday?" → make it the official skip day.
+>
+> - **Why Saturday:** the only day without a main lift. Without it every
+>   target still holds except forearms (their carries live there): 9–10.5
+>   sets a full week, 5–6.5 a skip week, still above MEV. Upper back dips
+>   11.5 → 10.5 (target 10).
+> - **What a skipped Saturday costs, and where it goes:** about half the
+>   engine (~20 → ~9 min a week), the back extensions and the carries.
+>   None of it fits a weekday: every one sits at 27–30 min, the front squat
+>   and RDL rests stay free (the axial pair rule), and the other free slots
+>   would cut chest or side delts. So a busy Saturday moves to **Sunday**
+>   first (the calendar opens any day's session); missing both is the
+>   accepted cost. Thursday's core holds and Night Back keep the trunk work
+>   going that week.
+> - **In the app:** `skippable` on the session, `SKIPPABLE_SESSIONS` in
+>   `program.js`; REST_WEEKDAYS is now Sunday + Saturday, so a missed
+>   Saturday never breaks the streak (a done one still counts).
+> - **Rollback rule changed:** Thursday skipped two weeks running, or the
+>   anchors stall twice → Thursday rests again. Saturday left the rule.
+> - `scripts/verify-program.mjs` passes 44 checks; the new one proves the
+>   skip week (and fails if the forearm exception is removed).
+
 > ⚠️ **2026-12-02 (later the same day) — the four-week loop.** His ask:
 > "more dynamic but hits the same way + builds my engine and body, and try
 > not to repeat any workout for 1 month so it's more varied like CrossFit
@@ -59,6 +83,7 @@
 >   floor 30 → 20). Weekly ~170 min against the ~272 that broke him on
 >   2026-11-10. **Rollback rule:** Thursday or Saturday skipped two weeks
 >   running, or the anchors stall twice in a row → Thursday rests again.
+>   (Saturday left this rule the same day: it became the skip day.)
 > - **Night Back** (`rehab.js`, ~17 min, any night, aim for 4, counted on
 >   Home): t-spine reach, couch stretch, both hip-rotation holds, hollow
 >   hold, side plank, bird dog, the side-hip move (one per phase), the two

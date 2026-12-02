@@ -14,6 +14,7 @@ import {
   DENSITY40_SESSIONS,
   PROGRAM_EXERCISES,
   REST_WEEKDAYS,
+  SKIPPABLE_SESSIONS,
   WEEK_PLAN,
   getProgramSession,
 } from '../src/workout/program.js';
@@ -47,6 +48,7 @@ import {
   MEV,
   MUSCLE_MAP as MAP,
   OPTIONAL_SESSIONS as OPTIONAL,
+  SKIP_WEEK_SHORT,
   TARGETS,
   WASTEFUL,
 } from '../src/workout/volume.js';
@@ -1167,13 +1169,15 @@ const CABLE_SETUP = {
   );
   if (required.length) bad.push(`Sunday requires ${required.map((i) => i.session || i.type).join('+')}`);
   if (!day.some((i) => i.type === 'walk')) bad.push('Sunday has no walk');
-  if (REST_WEEKDAYS.join() !== '0') bad.push(`REST_WEEKDAYS = ${REST_WEEKDAYS}`);
+  // Saturday joins as the skip day (2026-12-02): a missed one never breaks
+  // the streak, a done one still counts
+  if (REST_WEEKDAYS.join() !== '0,6') bad.push(`REST_WEEKDAYS = ${REST_WEEKDAYS}`);
   for (let d = 1; d < 7; d++) {
     if (!WEEK_PLAN[d].some((i) => i.type === 'lift')) bad.push(`day ${d} has no training`);
   }
   check(
     'GOALS',
-    'Sunday is the rest day — a walk, nothing required; six training days',
+    'Sunday is the rest day — a walk, nothing required; six training days, Saturday the skip day',
     bad.length === 0,
     bad.slice(0, 3).join(' · ') || `rest: ${REST_WEEKDAYS.join(',')}`,
   );
@@ -1236,8 +1240,11 @@ const setCredit = (q) => {
   };
 };
 const weekVol = [];
+// the same tally with the skip day dropped (2026-12-02): a busy week's floor
+const skipWeekVol = [];
 for (let w = 1; w <= BLOCK_WEEKS; w++) {
   const t = {};
+  const t2 = {};
   for (const { w: ww, s, q } of allQueues()) {
     if (ww !== w || HYPERTROPHY_EXEMPT.has(s.id) || OPTIONAL.has(s.id)) continue;
     const credit = setCredit(q);
@@ -1245,10 +1252,14 @@ for (let w = 1; w <= BLOCK_WEEKS; w++) {
       if (distillateSkip(s, st)) continue;
       if (st.kind !== 'work' || !st.countsAsSet || st.phase === 'RAMP') continue;
       const c = credit(st);
-      for (const [m, f] of Object.entries(MAP[st.exId] || {})) t[m] = (t[m] || 0) + f * c;
+      for (const [m, f] of Object.entries(MAP[st.exId] || {})) {
+        t[m] = (t[m] || 0) + f * c;
+        if (!SKIPPABLE_SESSIONS.has(s.id)) t2[m] = (t2[m] || 0) + f * c;
+      }
     }
   }
   weekVol.push(t);
+  skipWeekVol.push(t2);
 }
 const muscles = [...new Set(weekVol.flatMap(Object.keys))];
 {
@@ -1294,6 +1305,36 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
     under.length === 0,
     under.slice(0, 3).join(', ') ||
       (edges.size ? `at exactly target (watch): ${[...edges].join(', ')}` : ''),
+  );
+}
+{
+  // THE SKIP WEEK (2026-12-02, his call): Saturday is the one day a busy
+  // week may drop, so the week must still clear every target without it —
+  // except the muscles SKIP_WEEK_SHORT names (forearms: their carries live
+  // on Saturday), which must still clear MEV. Exactly one skip day, and it
+  // is the conditioning day: no main lift is ever the one that goes.
+  const bad = [];
+  if (SKIPPABLE_SESSIONS.size !== 1 || !SKIPPABLE_SESSIONS.has('d40-sat'))
+    bad.push(`skippable: ${[...SKIPPABLE_SESSIONS].join(',') || 'none'}`);
+  for (const id of SKIPPABLE_SESSIONS) {
+    const s = getProgramSession(id);
+    if (!s?.noAnchor) bad.push(`${id} has a main lift`);
+  }
+  for (const [m, floor] of Object.entries(TARGETS)) {
+    const need = SKIP_WEEK_SHORT.has(m) ? MEV : floor;
+    skipWeekVol.forEach((v, i) => {
+      if ((v[m] || 0) < need) bad.push(`${m} wk${i + 1}=${v[m] || 0}<${need}`);
+    });
+  }
+  const shortRange = [...SKIP_WEEK_SHORT].map((m) => {
+    const xs = skipWeekVol.map((v) => v[m] || 0);
+    return `${m} ${Math.min(...xs)}–${Math.max(...xs)}`;
+  });
+  check(
+    'GOALS',
+    'a skipped Saturday: every target still holds (forearms keep MEV)',
+    bad.length === 0,
+    bad.slice(0, 3).join(', ') || `short on a skip week: ${shortRange.join(', ')}`,
   );
 }
 {

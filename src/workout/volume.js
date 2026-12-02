@@ -176,6 +176,15 @@ export const TARGETS = {
   hams: 6,
 };
 
+// THE SKIP WEEK (2026-12-02, his call: Saturday is the one day a busy week
+// may drop). Without Saturday every target above still holds but one:
+// forearms, whose carries live there — 9–10.5 sets a full week, 5–6.5 a skip
+// week, still above MEV. Moving them was costed and turned down: every
+// weekday sits at 27–30 min, the free rest on the front squat and the RDL
+// stays free (the axial pair rule), and the other free slots would cut
+// chest or side delts — his goal — to grow a muscle he isn't chasing.
+export const SKIP_WEEK_SHORT = new Set(['forearm']);
+
 // Front delts are intentionally unserved — their MEV is ~0 because every
 // press saturates them. Flagging them red twelve times is noise, not signal.
 // obliques too (round 5): Saturday's suitcase carry credits them, but their
