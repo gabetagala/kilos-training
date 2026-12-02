@@ -250,7 +250,16 @@ const NEVER = [
 // good morning — a fatigue-loaded hinge. This is its opposite: an UNLOADED
 // seated stretch whose entire cue is "fold at the hips, never the back",
 // held, never repped under load. Delete either line to restore the full ban.
-const NEVER_ALLOW = new Set(['db-hang-snatch', 'seated-good-morning']);
+// db-thruster and burpee (2026-12-02, HIS CALL — "do real ones", after the
+// box versions were offered): light DBs / bodyweight, five a minute on an
+// EMOM, in OPEN_PACE_BANNED, in a finisher slot that only a Good morning
+// serves and the first waking hour drops. Rule 7 is the rollback.
+const NEVER_ALLOW = new Set([
+  'db-hang-snatch',
+  'seated-good-morning',
+  'db-thruster',
+  'burpee',
+]);
 {
   const known = { ...PROGRAM_EXERCISES, ...REHAB_EXERCISES };
   const hits = Object.keys(known).filter(
@@ -272,6 +281,11 @@ const SPINE_LOADED = [
   'db-split-squat', 'incline-db-press', 'db-floor-press',
   // 2026-10-10 (physio QA): load held in front of the spine is spine load
   'db-front-rack-lunge',
+  // 2026-12-02 (review): the thruster — a front rack and a squat — holds the
+  // same 2:30 floor. (The step-up stays off: bodyweight step-ups run in the
+  // optional WOD and the tests; Wednesday's weighted ones come round ~3:10
+  // apart by construction — a set a leg, the curls, 70 s.)
+  'db-thruster',
 ];
 // The loaded ballistics — explosive DB lifts. Never on a Back & Hips day, at
 // most one loaded-ballistic-or-heavy-hinge family per lift day (physio QA).

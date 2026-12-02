@@ -1020,7 +1020,8 @@ export const REHAB_SESSIONS = [
       // both positions: ankle up, then knee up too
       OPENERS[2],
       hollow(1, 30, null, CORE_CAP('mcgill-curlup')),
-      side(1, 30, null),
+      // the side plank progresses by phase, like Tuesday's used to (review)
+      side(1, 30, { 2: 40, 3: 45 }),
       bird(1, 30, null),
       // the side-hip move, one per PHASE (round-3 physio QA: a weekly
       // rotation met each move too few times to learn it) — side-lying

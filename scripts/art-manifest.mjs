@@ -442,6 +442,22 @@ export const ART_MANIFEST = {
     important:
       'a SINGLE runner, athletic and controlled, torso tall — he must not lean back or reach out in front with the foot',
   },
+  // the thruster and the burpee (2026-12-02, his call): the FLAT BACK is
+  // the picture — depth stops where the back stays flat
+  'db-thruster': {
+    scene: 'a dumbbell thruster in a home garage gym, light dumbbells, side view',
+    a: 'bottom of the squat with a dumbbell held at each shoulder, thighs about parallel, chest up, the back flat and neutral',
+    b: 'standing tall with both dumbbells pressed straight overhead, arms locked, ribs down, no arch in the low back',
+    important:
+      'the back stays FLAT at the bottom — no rounding — and does not arch at the top',
+  },
+  burpee: {
+    scene: 'a burpee on a gym floor with no equipment, side view',
+    a: 'in a straight plank at the bottom of the push-up, chest near the floor, body in one line from heels to head',
+    b: 'jumping straight up, standing tall in the air, arms reaching overhead',
+    important:
+      'the plank is one straight line — no sagging hips and no rounded back',
+  },
   // the suicides (2026-12-02): the TURN is the picture — a foot touching the
   // line, never a hand (the program's rule for his back)
   suicide: {

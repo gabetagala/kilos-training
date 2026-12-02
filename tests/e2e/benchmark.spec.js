@@ -160,7 +160,10 @@ async function a1Overview(page, blockWeek) {
 // The lift day is short named blocks (2026-10-09), reshaped 2026-10-10: its
 // own warm-up, the FIXED pull-up anchor, Wings, the RDL's unlogged ramp and
 // Hinge & Calf. No finisher on Monday — the engine work lives on Wednesday's
-// Tabata and Saturday's scored finisher.
+// Tabata and Saturday's scored finisher. 2026-12-02 (the 30-minute day):
+// the hinge runs alone on an E2:30 clock (the calf raises left with the
+// "singular movements") and Wings is a six-minute EMOM — the row and the
+// push-ups.
 test('a lift day is a warm-up, the anchor, named supersets — and the hinge ramps', async ({ page }) => {
   const txt = await a1Overview(page, 1);
   console.log('A1 wk1:', txt?.slice(-200));
@@ -169,8 +172,8 @@ test('a lift day is a warm-up, the anchor, named supersets — and the hinge ram
   expect(txt).toContain('Strict Pull-Up');
   expect(txt).toContain('Wings');
   expect(txt).toContain('warm-up ramp');
-  expect(txt).toContain('Hinge & Calf');
-  expect(txt).toContain('DB Calf Raise');
+  expect(txt).toMatch(/Hinge E2:30 \d+ · 3 rounds/);
+  expect(txt).not.toContain('Calf Raise');
   // the pull anchor is bodyweight, so it has nothing to build up to — an
   // EMOM 8 of clusters since 2026-11-16
   expect(txt).toContain('EMOM 8');
@@ -189,13 +192,14 @@ test('the anchor stays fixed as the weeks advance — only its reps and the deli
   expect(wk4).toMatch(
     /EMOM 8 · 8 rounds\s*Strict Pull-Up\s*3\s*\+ DB Lateral Raise\s*12 every other minute/,
   );
-  expect(wk4).toContain('Hinge & Calf HEAVY · 3 rounds');
+  // 2026-12-02: the hinge on its own clock every week — never heavy
+  expect(wk4).toMatch(/Hinge E2:30 \d+ · 3 rounds/);
   expect(wk4).toContain('Romanian Deadlift 8'); // the hinge never goes heavy
-  expect(wk4).toContain('Wings SETS · 3 rounds'); // the three-set cap
-  // round 5: Wings' push-up is feet-elevated
-  // QA round: Wings = the chest-supported row, the elevated push-up, the band
-  expect(wk4).toMatch(/Chest-Supported DB Row\s*10\s*Feet-Elevated Push-Up\s*12\s*Band Pull-Apart\s*15/);
-  expect(wk4).not.toMatch(/for time|Prime/);
+  expect(wk4).toContain('Wings EMOM 6 · 3 rounds'); // the three-set cap, on a clock
+  // round 5: Wings' push-up is feet-elevated; the pull-aparts left Wings
+  // (2026-12-02)
+  expect(wk4).toMatch(/Chest-Supported DB Row\s*10\s*Feet-Elevated Push-Up\s*12/);
+  expect(wk4).not.toMatch(/HEAVY|for time|Prime/);
 });
 
 // ROUND 5: a benchmark is a max effort — it opens through the preview

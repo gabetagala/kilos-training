@@ -35,9 +35,18 @@ describe('the short lift day', () => {
   // Warm-up, two anchor sets, one trip through every piece. The primer and
   // the scored finisher go first; the warm-up stays — a short day after a bad
   // night is exactly the day not to start cold.
+  // 2026-12-02: Saturday, the conditioning day, has no anchor and no
+  // pieces — its short version is the warm-up, the core primer, the back
+  // extensions and nothing ballistic (the suicides and carries go)
   it('is the warm-up, two anchor sets and one trip through each piece', () => {
     for (const base of DENSITY40_SESSIONS) {
       const s = applyShort(base);
+      if (base.noAnchor) {
+        expect(blocksOf(s).some((b) => b?.warmup), base.id).toBe(true);
+        expect(blocksOf(s).some((b) => b.ex === 'back-extension'), base.id).toBe(true);
+        expect(s.blocks.some((b) => b.finisher || b.ballistic), base.id).toBe(false);
+        continue;
+      }
       const anchor = blocksOf(s).find((b) => b.anchor);
       // two hard sets — or four cluster minutes, two sets' worth (Monday's
       // pull-up EMOM, 2026-11-16)
@@ -82,6 +91,10 @@ describe('the short lift day', () => {
             'pogo-hop',
             'broad-jump',
             'skater-bound',
+            // 2026-12-02: the suicides, and the metcon's thruster and burpee
+            'suicide',
+            'db-thruster',
+            'burpee',
           ]) {
             expect(q.some((st) => st.exId === ex), `${base.id} wk${w} v${v} ${ex}`).toBe(false);
           }
@@ -92,19 +105,22 @@ describe('the short lift day', () => {
         }
       }
     }
-    // concrete: Monday week 4 runs Hinge & Calf HEAVY (7/leg) — short undoes it
-    const hc = blocksOf(applyShort(applyFormats(getProgramSession('d40-a1'), 4))).find(
-      (b) => b.name === 'Hinge & Calf',
+    // concrete: Friday week 2 runs Legs & Push-Ups HEAVY (the lunge at
+    // 6/leg) — short undoes it (2026-12-02: was Monday's Hinge & Calf)
+    const lp = blocksOf(applyShort(applyFormats(getProgramSession('d40-c1'), 2))).find(
+      (b) => b.name === 'Legs & Push-Ups',
     );
-    expect(hc.members.find((m) => m.ex === 'db-calf-raise').reps).toBe('10/leg');
+    expect(lp.members.find((m) => m.ex === 'db-front-rack-lunge').reps).toBe('8/leg');
   });
 
+  // 2026-12-02: the conditioning day's short version is its medicine (~8
+  // min) — the floor there is 6, as in the verifier
   it('lands every lift day between 10 and 20 minutes', () => {
     for (const base of DENSITY40_SESSIONS) {
       for (let v = 0; v < 4; v++) {
         const mins = estimateSessionMins(applyShort(base), v);
-        expect(mins).toBeGreaterThanOrEqual(10);
-        expect(mins).toBeLessThanOrEqual(20);
+        expect(mins, `${base.id} v${v}`).toBeGreaterThanOrEqual(base.noAnchor ? 6 : 10);
+        expect(mins, `${base.id} v${v}`).toBeLessThanOrEqual(20);
       }
     }
   });
@@ -277,11 +293,19 @@ describe('the amber day', () => {
       expect(q.some((st) => st.piece && /^Tabata/.test(st.piece)), `v${v}`).toBe(false);
     }
     // the warm-up, the anchor and the superset stay — on the short dose
+    // (2026-12-02: the step-ups replaced the split squats)
     expect(blocksOf(amber).some((b) => b.warmup)).toBe(true);
-    expect(names).toContain('Split Squat & Curl');
-    expect(blocksOf(amber).find((b) => b.name === 'Split Squat & Curl').rounds).toBe(
+    expect(names).toContain('Step-Up & Curl');
+    expect(blocksOf(amber).find((b) => b.name === 'Step-Up & Curl').rounds).toBe(
       SHORT.pieceRounds,
     );
+    // the metcon's thruster and burpee never reach an amber morning
+    for (let v = 0; v < 4; v++) {
+      const q = buildStepQueue(amber, {}, v);
+      for (const ex of ['db-thruster', 'burpee']) {
+        expect(q.some((st) => st.exId === ex), `v${v} ${ex}`).toBe(false);
+      }
+    }
   });
 
   // a swapped-in move never carries the old move's cue: "elbows high" on a
@@ -349,8 +373,12 @@ describe('the amber day', () => {
         const full = estimateSessionMins(base, v);
         const amber = estimateSessionMins(applyAmber(base), v);
         expect(amber, `${base.id} v${v}`).toBeLessThan(full);
+        // a day with core holds (Thursday since 2026-12-02) serves their
+        // McGill versions on a stiff morning — short holds with re-braces,
+        // a minute longer on the clock, gentler per rep: allow that minute
+        const mcgill = base.blocks.some((b) => b.amberBlock && b.mode === 'hold');
         expect(amber, `${base.id} v${v}`).toBeLessThanOrEqual(
-          estimateSessionMins(applyShort(base), v),
+          estimateSessionMins(applyShort(base), v) + (mcgill ? 1 : 0),
         );
       }
     }
@@ -452,16 +480,15 @@ describe('the short Friday', () => {
     const short = applyShort(fri);
     const names = blocksOf(short).map((b) => b.name);
     expect(names).not.toContain('Jumps');
-    // four rotating warm-ups (round 3), then the press, the legs (big
-    // compounds first, 2026-11-10) and the dips
+    // four rotating warm-ups (round 3), then the press and the legs (big
+    // compounds first, 2026-11-10; the dips moved to Tuesday, 2026-12-02)
     expect(names).toEqual([
       'Warm-Up',
       'Warm-Up',
       'Warm-Up',
       'Warm-Up',
       'The Anchor',
-      'Legs & Back',
-      'Dips, Pull-Ups & Calves',
+      'Legs & Push-Ups',
     ]);
     // every warm-up loses its springs (the pogo and the easy broad jumps),
     // keeps the rest of its shape
@@ -494,7 +521,8 @@ describe('the amber day, round 2', () => {
     const amber = applyAmber(getProgramSession('d40-a1'));
     expect(exIds(amber).has('rdl')).toBe(false);
     expect(blocksOf(amber).some((b) => b.mode === 'ramp')).toBe(false);
-    const hc = blocksOf(amber).find((b) => b.name === 'Hinge & Calf');
+    // 2026-12-02: the hinge runs alone on its E2:30 clock
+    const hc = blocksOf(amber).find((b) => b.name === 'Hinge');
     const bridge = hc.members[0];
     expect(bridge).toMatchObject({ ex: 'glute-bridge', reps: '12' });
     // the hinge's pinned dose and its effort target don't follow the swap
@@ -506,8 +534,10 @@ describe('the amber day, round 2', () => {
     expect(q.filter((st) => st.exId === 'glute-bridge' && st.countsAsSet)).toHaveLength(
       SHORT.pieceRounds,
     );
+    // the hinge's "2–3 LEFT" never rides the bridge (on a clock a member
+    // without its own effort shows the minute, like every EMOM station)
     for (const st of q.filter((x) => x.exId === 'glute-bridge' && x.kind === 'work')) {
-      expect(st.meta).toMatch(/^1–2 LEFT/);
+      expect(st.meta).not.toMatch(/2–3 LEFT/);
     }
   });
 
@@ -515,7 +545,9 @@ describe('the amber day, round 2', () => {
     const amber = applyAmber(getProgramSession('d40-b1'));
     const anchor = blocksOf(amber).find((b) => b.anchor);
     expect(anchor.members[0]).toMatchObject({ ex: 'db-split-squat', reps: '6/leg' });
-    const ss = blocksOf(amber).find((b) => b.name === 'Split Squat & Curl');
+    // 2026-12-02: the weighted step-ups bridge on a stiff morning, as the
+    // split squats did
+    const ss = blocksOf(amber).find((b) => b.name === 'Step-Up & Curl');
     expect(ss.members.map((m) => [m.ex, m.reps])).toEqual([
       ['glute-bridge', '12'],
       ['cable-leg-curl', '10/leg'], // 45-min round: 10/leg
@@ -539,20 +571,22 @@ describe('the amber day, round 2', () => {
     }
   });
 
-  // round 5: Friday's legs stay legs on a stiff morning — the rear-foot
-  // split squat becomes a both-feet DB split squat, shorter range, not a bridge
-  it('Friday: the rear-foot split squat becomes an easy DB split squat on Legs & Back; no Power', () => {
+  // round 5: Friday's legs stay legs on a stiff morning — a DB split squat,
+  // shorter range, not a bridge. 2026-12-02: the front-rack lunge is the
+  // primary now, and a stiff morning takes the rack off the mid-back
+  it('Friday: the front-rack lunge becomes an easy DB split squat on Legs & Push-Ups; no Power', () => {
     const amber = applyAmber(getProgramSession('d40-c1'));
-    const legs = blocksOf(amber).find((b) => b.name === 'Legs & Back');
+    const legs = blocksOf(amber).find((b) => b.name === 'Legs & Push-Ups');
     expect(legs.members[0]).toMatchObject({ ex: 'db-split-squat', reps: '8/leg' });
-    expect(legs.members[0].note).toMatch(/^Both feet on the floor, a shorter range, 3–4 reps left/);
-    expect(legs.members.map((m) => m.ex)).toEqual(['db-split-squat', 'lat-pulldown']);
+    expect(legs.members[0].note).toMatch(/^DBs at your sides, a shorter range, 3–4 reps left/);
+    expect(legs.members.map((m) => m.ex)).toEqual(['db-split-squat', 'elevated-pushup']);
     // the swap drops the slot's alts — an amber morning can't swap back to a
     // split squat through the chooser
     expect(legs.members[0].alts).toBeUndefined();
     expect(blocksOf(amber).some((b) => b.name === 'Power')).toBe(false);
     expect(exIds(amber).has('db-hang-snatch')).toBe(false);
     expect(exIds(amber).has('rfe-split-squat')).toBe(false);
+    expect(exIds(amber).has('db-front-rack-lunge')).toBe(false);
   });
 
   it('no amber field leaks into any served session', () => {
@@ -588,14 +622,15 @@ describe('the amber day, round 2', () => {
         }
       }
     }
-    // the concrete case: Monday week 4 runs Hinge & Calf HEAVY (10/leg → 7/leg)
-    const hc = (s) => blocksOf(s).find((b) => b.name === 'Hinge & Calf');
-    const heavy = applyFormats(getProgramSession('d40-a1'), 4);
-    expect(hc(heavy).members.find((m) => m.ex === 'db-calf-raise').reps).toBe('7/leg');
-    expect(hc(applyAmber(heavy)).members.find((m) => m.ex === 'db-calf-raise').reps).toBe(
+    // the concrete case (2026-12-02): Wednesday week 2 runs Step-Up & Curl
+    // HEAVY (the curl 10/leg → 7/leg)
+    const su = (s) => blocksOf(s).find((b) => b.name === 'Step-Up & Curl');
+    const heavy = applyFormats(getProgramSession('d40-b1'), 2);
+    expect(su(heavy).members.find((m) => m.ex === 'cable-leg-curl').reps).toBe('7/leg');
+    expect(su(applyAmber(heavy)).members.find((m) => m.ex === 'cable-leg-curl').reps).toBe(
       '10/leg',
     );
-    expect(hc(applyAmber(heavy)).formatLabel).toBe('SETS');
+    expect(su(applyAmber(heavy)).formatLabel).toBe('SETS');
   });
 
   it('Back & Hips: the back extension becomes 3 × 20 s holds on Saturday only', () => {
@@ -652,7 +687,9 @@ describe('the tired day', () => {
       }
       // round 5: the anchor drops ONE working set (never below its build
       // rounds + 2) — still more than the short day's two. A cluster drops
-      // two minutes, one set's worth (2026-11-16)
+      // two minutes, one set's worth (2026-11-16). Saturday has no anchor
+      // (2026-12-02)
+      if (base.noAnchor) continue;
       const anchor = blocksOf(tired).find((b) => b.anchor);
       const full = blocksOf(base).find((b) => b.anchor);
       const drop = full.cluster ? 2 : 1;
@@ -664,11 +701,14 @@ describe('the tired day', () => {
     // the hinge (and its ramp) stays on a tired Monday — the back is fine —
     // one round lighter, and the RDL a rep further back: 3–4 LEFT
     const mon = buildStepQueue(applyTired(getProgramSession('d40-a1')));
+    // (2026-12-02: on their clocks now — the effort leads the minute)
     const rdl = mon.filter((st) => st.exId === 'rdl' && st.countsAsSet);
     expect(rdl).toHaveLength(2);
-    for (const st of rdl) expect(st.meta).toMatch(/^3–4 LEFT · ROUND/);
-    for (const st of mon.filter((x) => x.exId === 'lat-pulldown' && x.kind === 'work')) {
-      expect(st.meta).toMatch(/^2–3 LEFT · ROUND \d OF 2/);
+    for (const st of rdl) expect(st.meta).toMatch(/^3–4 LEFT · MIN \d OF 2 · ROUND/);
+    const rows = mon.filter((x) => x.exId === 'chest-supported-row' && x.kind === 'work');
+    expect(rows).toHaveLength(2);
+    for (const st of rows) {
+      expect(st.meta).toMatch(/^2–3 LEFT · MIN \d OF 4 · ROUND \d OF 2/);
     }
     // the pull-up EMOM runs six of its eight minutes, laterals on the even
     // ones — three sets
@@ -724,10 +764,13 @@ describe('the tired day', () => {
           expect(m.lastRoundNote, `${base.id} wk${w} ${m.ex}`).toBeUndefined();
         }
         for (const b of blocksOf(tired).filter((x) => x.isPiece && !x.anchor)) {
-          // an EMOM-day piece keeps saying EMOM (QA round); the rest are SETS
-          expect(b.formatLabel, `${base.id} wk${w} ${b.name}`).toBe(
-            b.mode === 'emom' ? 'EMOM' : 'SETS',
-          );
+          // an EMOM piece keeps saying its clock (QA round; 2026-12-02:
+          // Monday's hinge says E2:30); the rest are SETS
+          if (b.mode === 'emom') {
+            expect(b.formatLabel, `${base.id} wk${w} ${b.name}`).toMatch(/^(EMOM|E2:30)$/);
+          } else {
+            expect(b.formatLabel, `${base.id} wk${w} ${b.name}`).toBe('SETS');
+          }
           expect(b.formats).toBeUndefined();
         }
         // the queue never asks for HEAVY or a MAX SET
@@ -737,13 +780,16 @@ describe('the tired day', () => {
         }
       }
     }
-    // concrete: Monday week 4 Hinge & Calf is HEAVY → back to 10/leg
-    const hc = (s) => blocksOf(s).find((b) => b.name === 'Hinge & Calf');
-    const tired = applyTired(applyFormats(getProgramSession('d40-a1'), 4));
-    const calf = hc(tired).members.find((m) => m.ex === 'db-calf-raise');
-    expect(calf.reps).toBe('10/leg');
-    expect(calf.note).toBe('One leg at a time, the DB in the same-side hand.');
-    expect(hc(tired).rounds).toBe(2); // one round lighter
+    // concrete (2026-12-02): Friday week 2 Legs & Push-Ups is its rep-out
+    // week → no max-set note anywhere, the lunge keeps its 8/leg and note
+    const lp = (s) => blocksOf(s).find((b) => b.name === 'Legs & Push-Ups');
+    const tired = applyTired(applyFormats(getProgramSession('d40-c1'), 2));
+    const lunge = lp(tired).members.find((m) => m.ex === 'db-front-rack-lunge');
+    expect(lunge.reps).toBe('8/leg');
+    expect(lunge.note).toBe(
+      'Right leg first — left matches its reps. Elbows up, step BACK. Upper back tiring? Rest the DBs on your shoulders between legs.',
+    );
+    expect(lp(tired).rounds).toBe(2); // one round lighter
   });
 
   // 2026-10-20: the extras sit out too — the Pallof press, the leg raises
@@ -897,8 +943,12 @@ describe('applyNoFolds', () => {
   });
 
   it('leaves a session with no morning work as the same object, and is idempotent', () => {
-    // Wednesday and Friday have nothing that bends early in the day
-    for (const id of ['d40-b1', 'd40-c1']) {
+    // Tuesday and Friday have nothing that bends early in the day.
+    // 2026-12-02: Wednesday does now — the front squat waits an hour and its
+    // metcon slot (the thruster and the burpee) sits out — Thursday's hollow
+    // hold eases to its McGill version, and Saturday's back extensions and
+    // leg raises follow the rule they always did
+    for (const id of ['d40-tue', 'd40-c1']) {
       const s = getProgramSession(id);
       expect(hasMorningWork(s), id).toBe(false);
       expect(applyNoFolds(s), id).toBe(s);
@@ -906,7 +956,17 @@ describe('applyNoFolds', () => {
     const reset = getRehabSession('reset');
     expect(hasMorningWork(reset)).toBe(false);
     expect(applyNoFolds(reset)).toBe(reset);
-    for (const s of [getRehabSession('daily'), getRehabSession('sunday'), getProgramSession('d40-a1')]) {
+    const wed = applyNoFolds(getProgramSession('d40-b1'));
+    for (let v = 0; v < 4; v++) {
+      expect(buildStepQueue(wed, {}, v).some((st) => st.conditioning), `wed v${v}`).toBe(false);
+    }
+    for (const s of [
+      getRehabSession('daily'),
+      getRehabSession('sunday'),
+      getProgramSession('d40-a1'),
+      getProgramSession('d40-b1'),
+      getProgramSession('d40-sat'),
+    ]) {
       expect(hasMorningWork(s), s.id).toBe(true);
       const once = applyNoFolds(s);
       expect(hasMorningWork(once), s.id).toBe(false);
@@ -920,13 +980,14 @@ describe('applyNoFolds', () => {
   it('on Monday: the RDL becomes a glute bridge and its ramp drops', () => {
     const mon = getProgramSession('d40-a1');
     const out = applyNoFolds(mon);
-    const hc = blocksOf(out).find((b) => b.name === 'Hinge & Calf');
+    // 2026-12-02: the hinge runs alone on its E2:30 clock (no calves)
+    const hc = blocksOf(out).find((b) => b.name === 'Hinge');
     expect(hc.members[0]).toMatchObject({ ex: 'glute-bridge', reps: '12' });
     expect(hc.members[0].note).toMatch(/squeeze/i);
     for (const k of ['morning', 'amberEx', 'fixedReps', 'effort']) {
       expect(hc.members[0][k], k).toBeUndefined();
     }
-    expect(hc.members[1].ex).toBe('db-calf-raise');
+    expect(hc.members).toHaveLength(1);
     expect(blocksOf(out).some((b) => b.mode === 'ramp')).toBe(false);
     for (let v = 0; v < 4; v++) {
       const q = buildStepQueue(out, {}, v);
@@ -1072,7 +1133,14 @@ describe('applyUnchecked', () => {
         }
         expect(q.some((st) => st.piece === 'Power'), `${s.id} v${v}`).toBe(false);
         expect(q.some((st) => st.conditioning), `${s.id} v${v}`).toBe(false);
-        expect(q.some((st) => st.piece === 'The Anchor'), `${s.id} v${v}`).toBe(true);
+        // 2026-12-02: Saturday has no anchor — the suicides go (above), the
+        // back extensions stay
+        if (s.noAnchor) {
+          expect(q.some((st) => st.exId === 'suicide'), `${s.id} v${v}`).toBe(false);
+          expect(q.some((st) => st.exId === 'back-extension'), `${s.id} v${v}`).toBe(true);
+        } else {
+          expect(q.some((st) => st.piece === 'The Anchor'), `${s.id} v${v}`).toBe(true);
+        }
       }
       // the supersets keep their full shape
       const full = blocksOf(s).filter((b) => b.isPiece && b.mode === 'circuit');

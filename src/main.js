@@ -5993,7 +5993,9 @@ const isTrainingSession = (s) =>
   !!s &&
   (isProgramSession(s) ||
     isBenchmarkSession(s) ||
-    ['daily', 'sunday', 'wod'].includes(s.id));
+    // Night Back too (2026-12-02, review): a stiff morning drops its folds
+    // and a red one serves the Daily Reset, exactly as the rehab days did
+    ['daily', 'sunday', 'wod', 'night'].includes(s.id));
 // a test measures the morning as much as the athlete — it runs on Good only
 const spTestWaits = () =>
   isBenchmarkSession(_spFull) && spBack() !== 'green' && spBack() !== 'red';
@@ -6212,14 +6214,24 @@ function spRenderBack() {
     todays.flatMap((b) => (b.members ? b.members.map((m) => m.ex) : [b.ex])),
   );
   const hasFolds = todays.some((b) => b.fold);
-  // Wednesday's DB power lifts, Friday's jumps — the only ballistic work a
-  // lift day has
-  const hasPower = todays.some(
-    (b) => b.ballistic || b.members?.some((m) => m.ballistic),
+  // a rotating slot's flags live on its WRAPPER — the resolved spec above
+  // doesn't carry them (Saturday's suicides, Wednesday's metcon)
+  const slots = _spFull?.blocks || [];
+  // Friday's jumps and Saturday's suicides (2026-12-02) — the ballistic work
+  // a training day has; the metcon is the conditioning that isn't ballistic
+  const hasSuicides = ids.has('suicide');
+  const hasPower =
+    hasSuicides ||
+    todays.some((b) => b.ballistic || b.members?.some((m) => m.ballistic));
+  const powerName = ids.has('broad-jump')
+    ? 'jumps'
+    : hasSuicides
+      ? 'suicides'
+      : 'power lifts';
+  const hasMetcon = [...slots, ...todays].some(
+    (b) => b.conditioning && !b.ballistic,
   );
-  const powerName = ids.has('broad-jump') ? 'jumps' : 'power lifts';
-  const hasMetcon = todays.some((b) => b.conditioning);
-  // what a short night takes off THIS day: the power work, or Saturday's sprints
+  // what a short night takes off THIS day: the jumps or the suicides
   const explosive = hasPower
     ? powerName
     : ids.has('sprint')
@@ -6229,9 +6241,25 @@ function spRenderBack() {
     hasPower && `no ${powerName}`,
     ids.has('rdl') && 'the RDL becomes a glute bridge',
     ids.has('front-squat') && 'the front squat a DB split squat',
+    ids.has('box-step-up') && 'the step-ups a glute bridge',
     ids.has('rfe-split-squat') && 'the rear-foot split squat a regular one',
+    ids.has('db-front-rack-lunge') && 'the lunges a DB split squat',
     ids.has('back-extension') && 'back extensions become holds',
     hasFolds && 'the folds sit out',
+  ].filter(Boolean);
+  // what "up under an hour" changes THIS day (2026-12-02: it used to name
+  // the RDL on every day without folds)
+  const earlyChanges = [
+    ids.has('rdl') && 'the RDL becomes a glute bridge',
+    ids.has('front-squat') && 'the front squat a DB split squat',
+    ids.has('back-extension') && 'back extensions become holds',
+    slots.some((b) => b.morning && b.conditioning) && 'the metcon sits out',
+    ids.has('lying-leg-raise') && 'the leg raises sit out',
+  ].filter(Boolean);
+  // what an unanswered check holds back until he taps
+  const sitsOut = [
+    hasPower && `the ${powerName}`,
+    hasMetcon && 'the metcon',
   ].filter(Boolean);
   note.textContent = [
     level === 'red'
@@ -6242,7 +6270,7 @@ function spRenderBack() {
           ? `A short night: one round lighter, a rep further from failure, no ${explosive ? `${explosive} or ` : ''}max sets. The heavy back lifts hold their weight.`
           : level === 'green'
             ? ''
-            : `One tap first${hasPower ? ` — until you answer, the ${powerName}${hasMetcon ? ' and the metcon' : ''} sit out` : ' — it sets today’s dose'}.`,
+            : `One tap first${sitsOut.length ? ` — until you answer, ${sitsOut.join(' and ')} ${sitsOut.length > 1 || /s$/.test(sitsOut[0]) ? 'sit' : 'sits'} out` : ' — it sets today’s dose'}.`,
     spWodWaits()
       ? 'The Bonus WOD waits for a Good morning — today runs the Easy Back.'
       : '',
@@ -6253,7 +6281,7 @@ function spRenderBack() {
     c?.early && !early.hidden && level !== 'amber' && level !== 'red'
       ? hasFolds
         ? 'Up under an hour: the forward folds sit out today.'
-        : 'Up under an hour: the RDL becomes a glute bridge — or train later and untick this.'
+        : `Up under an hour: ${earlyChanges.join(', ') || 'the morning work eases'} — or train later and untick this.`
       : '',
     esc,
     deloadActive()

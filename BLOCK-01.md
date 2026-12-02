@@ -1,5 +1,68 @@
 # BLOCK 01 — 12 weeks · "Armored V-Taper"
 
+> ⚠️ **2026-12-02 — six 30-minute days, the rehab at night, dynamic over
+> static.** His calls, one conversation: days "a little bit too long … at
+> the end I'm gassed"; "being a dad … max it out around 30 minutes";
+> CrossFit's shape (warm-up → strength → the main piece → accessories last);
+> "break down my rehab … I can do it later at night"; "build up my upper
+> volume … ok if we fill up Thursday"; suicides, not sprints ("not sure I'm
+> there yet"), with rain options; RDLs and Bulgarians "make me feel so
+> unproductive"; and, with his back feeling better, "do real" thrusters and
+> burpees.
+>
+> - **The week:** Mon pull + hinge · Tue dips & arms · Wed legs · **Thu back
+>   & shoulders (new)** · Fri press + legs · Sat suicides & carries · **Sun
+>   rest**. Every day ≤ 30:00 on the honest estimate (verifier cap 45 → 30,
+>   floor 30 → 20). Weekly ~170 min against the ~272 that broke him on
+>   2026-11-10. **Rollback rule:** Thursday or Saturday skipped two weeks
+>   running, or the anchors stall twice in a row → Thursday rests again.
+> - **Night Back** (`rehab.js`, ~17 min, any night, aim for 4, counted on
+>   Home): t-spine reach, couch stretch, both hip-rotation holds, hollow
+>   hold, side plank, bird dog, the side-hip move (one per phase), the two
+>   folds. At four nights it is more of every piece than the two Back & Hips
+>   days gave. Tuesday keeps the Pallof press; Saturday keeps the core
+>   primer, back extensions, carries and leg raises. Night is the right time
+>   for the folds — the morning rule has nothing to guard.
+> - **Swaps (same muscles, moving):** DB split squat → weighted box
+>   step-ups; Bulgarian → DB front-rack reverse lunges; band fly → push-ups;
+>   lying extension → diamond push-ups; calf raises gone (jumps, pogo hops
+>   and suicides train calves, uncounted — calves joined EXPECTED_LOW). Rows,
+>   pull-aparts and Y-raises stay — he enjoys them, and ring rows aren't
+>   better. **The RDL stays** (his call): it is the baby-pickup lift.
+> - **Moves:** dips Fri → Tue (anchor, first and fresh); Friday's pull-ups
+>   → Thursday's anchor; pulldowns into Tue and Thu EMOMs; Wednesday's power
+>   block out (Friday's jumps carry power, now 2 rounds); Wednesday's metcons
+>   cut to 4 min, and no rep-out week on the step-ups (it broke the cap).
+> - **Thrusters and burpees — HIS CALL, against the standing ban.** Box
+>   versions were offered first. On carve-out terms: light DBs, five a
+>   minute on an EMOM, never for time (`OPEN_PACE_BANNED`), in Wednesday's
+>   finisher slot (only a Good morning serves it; the first waking hour
+>   drops it), once a month each. Rule 7 is the rollback: two flare-ups →
+>   push press / jumping jacks for the rest of the block.
+> - **Suicides** (lines at 5, 10, 15 m, one every 75 s, ~70% → ~80% →
+>   ~80% with faster exits): the line is touched with the FOOT, the turning
+>   side alternates, three chop steps into every line. Rain: high knees or
+>   shadow boxing, and the swap lasts that day only (`swapToday`).
+> - **Independent coach + physio review (same day), taken:** Night Back
+>   follows the morning back check (a stiff morning drops its folds, a red
+>   one serves the Daily Reset); thrusters on the 2:30 floor (`SPINE_LOADED`,
+>   a 75 s clock a station) and moved off the heavy step-up weeks (3, 7, 11);
+>   the three core holds also close Thursday, so the trunk work runs Thu and
+>   Sat whatever the nights; Night Back's side plank steps 30 → 40 → 45 s;
+>   Tuesday's push-ups feet-elevated and its curl palms-up; Saturday's
+>   carries before the back extensions; no heavy week on Friday's lunges; the
+>   front squat waits out the first waking hour (`morning`). **Not taken:**
+>   box thrusters and bench burpees (his call stands: real ones), and Monday's
+>   fourth lateral set (a 2026-11-16 decision, untouched).
+> - **Rollback rule, extended:** Night Back under two nights a week, two
+>   weeks running → a back day returns to the calendar.
+> - **Weekly fractional sets, before → after:** lats 10 → 13 · chest 12 →
+>   16.5 · side delts 10 → 16 · biceps 9.5–11.5 → 15.5 · triceps 12 → 12 ·
+>   upper back 8.5–12.5 → 11.5–12.5 · forearm 9 → 9 · quads 9–13 → 9 ·
+>   glutes 12–14 → 9 · hams 7.5 → 6 (agreed) · calves 6 → uncounted. Targets re-cut: triangle
+>   12, biceps 12, triceps 10, upper back 10, legs 8, hams 6.
+>   `scripts/verify-program.mjs` passes all 41 checks.
+
 > ⚠️ **2026-11-16 — Monday's pull-ups are an EMOM 8 of clusters.** His
 > observation: "for every workout I can only really do 3 sets max, unless
 > it's a pure EMOM, so it's fine." The cap is on **hard sets** (sets taken near
@@ -506,7 +569,11 @@ literature.
 Carried over from the DDD research, in case anything tempts you mid-block.
 
 **Never, in any format:** thrusters · high-rep deadlifts · GHD sit-ups ·
-toes-to-bar · wall balls. All are loaded or dynamic lumbar flexion, and every one
+toes-to-bar · wall balls.
+*(2026-12-02, his call, against this line: the DB thruster and the burpee
+are back on carve-out terms — light, five at a time, forced-rest clocks
+only, Good mornings only, once a month each — see the note at the top. The
+rest of the list stands.)* All are loaded or dynamic lumbar flexion, and every one
 gets worse as a function of fatigue.
 
 **Rowing is out — and it's the surprise.** Peak L4/L5 compression **~4.6×

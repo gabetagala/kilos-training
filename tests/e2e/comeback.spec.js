@@ -91,8 +91,8 @@ test('browsing a session still shows the program, with the advice alongside', as
   // itself into a twelve-minute day; that reads as the program shrinking.
   await page.locator('[data-d40="d40-b1"]').click();
   await expect(page.locator('#sp-dose-full')).toHaveAttribute('aria-pressed', 'true');
-  // the full day: 30–45 minutes (the cap is 45 since the 45-min round)
-  await expect(page.locator('#sp-meta')).toContainText(/~(3\d|4[0-5]) MIN/);
+  // the full day: 20–30 minutes (the cap is 30 since 2026-12-02 — was 45)
+  await expect(page.locator('#sp-meta')).toContainText(/~(2\d|30) MIN/);
   await expect(page.locator('#sp-dose-note')).toContainText('4 days off');
 });
 
@@ -106,8 +106,8 @@ test('nine days off: the anchor target steps back instead of up', async ({
   await page.locator('#sp-start').click();
   let ctx = '';
   const seen = [];
-  // Wednesday opens with the warm-up and the Power EMOM (2026-10-10), so
-  // the anchor's first working set sits ~15 steps in
+  // Wednesday opens with the warm-up (the Power EMOM left on 2026-12-02),
+  // so the anchor's first working set sits a few steps in
   for (let i = 0; i < 40; i++) {
     ctx = (await page.locator('#rp-context').textContent()) || '';
     const meta = (await page.locator('#rp-meta').textContent()) || '';

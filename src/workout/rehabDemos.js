@@ -1401,6 +1401,9 @@ PROGRAM_DEMOS['db-bench-press'] = PROGRAM_DEMOS['floor-press'];
 PROGRAM_DEMOS.sprint = PROGRAM_DEMOS['high-knees'];
 // the suicides run the same rig until their own art lands (2026-12-02)
 PROGRAM_DEMOS.suicide = PROGRAM_DEMOS['high-knees'];
+// the thruster and the burpee borrow the push press and the push-up (2026-12-02)
+PROGRAM_DEMOS['db-thruster'] = PROGRAM_DEMOS['db-push-press'];
+PROGRAM_DEMOS.burpee = PROGRAM_DEMOS['push-up'];
 PROGRAM_DEMOS['chest-supported-row'] = PROGRAM_DEMOS['cable-row-1arm'];
 // rings (2026-10-09) — rig fallbacks until their art is generated
 PROGRAM_DEMOS['ring-dip'] = PROGRAM_DEMOS['diamond-pushup'];

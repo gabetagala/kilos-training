@@ -57,6 +57,46 @@ describe('rehab program data', () => {
     expect({ ...REHAB_DEMOS, ...PROGRAM_DEMOS }['pallof-press']).toBeTruthy();
   });
 
+  // NIGHT BACK (2026-12-02, his ask: "break down my rehab … I can easily do
+  // it later at night"): the Back & Hips medicine as ONE fixed floor
+  // routine — openers, the three core holds, the phase's side-hip move, the
+  // two folds last. Optional (never on the calendar), so the week's volume
+  // is proven without it.
+  it('Night Back: openers → core holds → the phase\'s side-hip move → folds', () => {
+    const night = getRehabSession('night');
+    expect(night.name).toBe('Night Back');
+    expect(OPTIONAL_SESSIONS.has('night')).toBe(true);
+    expect(WEEK_PLAN.flat().some((i) => i.session === 'night')).toBe(false);
+    const SIDE_HIP = ['side-hip-abduction', 'ql-plank', 'hip-airplane'];
+    expect(sessionVariantCount(night)).toBe(12);
+    for (let v = 0; v < 12; v++) {
+      const ids = sessionBlocks(night, v).map((b) => b.ex);
+      expect(ids, `v${v}`).toEqual([
+        't-spine-reach',
+        'couch-stretch',
+        'hip-internal-rotation',
+        'hollow-hold',
+        'side-plank',
+        'bird-dog',
+        // one per PHASE, four weeks each (round-3 physio QA)
+        SIDE_HIP[Math.floor(v / 4)],
+        'elephant-walk',
+        'seated-good-morning',
+      ]);
+      // the folds close it — nothing after held flexion
+      expect(sessionBlocks(night, v).slice(-2).every((b) => b.fold), `v${v}`).toBe(true);
+    }
+    // floor only: no barbell, no DB, no cable, no band, no bench work
+    const q = buildStepQueue(night, {}, 0);
+    expect(q.some((st) => st.logWeight)).toBe(false);
+    // short enough to do at night: 16–17 minutes in every phase
+    for (const v of [0, 4, 8]) {
+      const mins = estimateSessionMins(night, v);
+      expect(mins, `v${v}`).toBeGreaterThanOrEqual(15);
+      expect(mins, `v${v}`).toBeLessThanOrEqual(18);
+    }
+  });
+
   // THE BACK & HIPS SHAPE (2026-10-10, physio + coach QA): OPEN → BRACE →
   // CONTRACT → the day's own work → FOLD. Round 3 (physio QA): the two folds
   // close EVERY session, after the carry and the finisher too — nothing loaded
@@ -65,8 +105,12 @@ describe('rehab program data', () => {
   // 2026-10-20 (his ask): the brace is the CORE HOLDS now — the hollow hold,
   // side plank and bird dog as straight holds — not the McGill Big 3's
   // chopped 10 s holds; and leg raises join Tuesday and Saturday.
+  // 2026-12-02: Back & Hips left the week (Tue/Sat became training days) —
+  // the session stays defined so history and paused sessions resolve, and
+  // Night Back leads the list (its own test below)
   it('is Back & Hips: openers → core holds → back extension → the day → folds', () => {
     expect(REHAB_SESSIONS.map((s) => s.id)).toEqual([
+      'night', // Night Back — any night, aim for four (2026-12-02)
       'daily',
       'sunday', // Easy Back — Thursday's optional (2026-11-10; was Sunday's rest day)
       'wod', // Sunday's old mini-WOD column, opt-in
@@ -624,7 +668,11 @@ describe('buildStepQueue', () => {
   // Round 2: Monday is the ONLY hinge day, and every working RDL says its
   // own effort target — "2–3 LEFT", more in reserve than the accessories'
   // "1–2 LEFT" (the member's `effort` rides the step meta).
-  it('runs the hinge inside a superset, logged, ≥2:30 apart', () => {
+  // 2026-12-02 (the 30-minute day): the hinge runs ALONE on an E2:30 clock
+  // — the calf raises left with the "singular movements" — and its own
+  // "2–3 LEFT" still leads every minute (the member's `effort` rides the
+  // EMOM meta too now)
+  it('runs the hinge on its own E2:30 clock, logged, ≥2:30 apart', () => {
     for (const [id, sets] of [['d40-a1', 3]]) {
       const q = buildStepQueue(getProgramSession(id));
       const rdls = q.filter(
@@ -632,15 +680,14 @@ describe('buildStepQueue', () => {
       );
       expect(rdls, id).toHaveLength(sets);
       for (const s of rdls) {
-        expect(s.manual, id).toBe(true);
+        expect(s.emom, id).toBe(true);
+        expect(s.secs, id).toBe(150);
         expect(s.logWeight, id).toBe(true);
         expect(s.reps, id).toBe('8');
-        expect(s.meta, id).toMatch(/^2–3 LEFT · ROUND \d OF 3 · 8 REPS$/);
+        expect(s.meta, id).toMatch(/^2–3 LEFT · MIN \d OF \d+ · ROUND \d OF 3$/);
       }
-      // its superset partner keeps the default target
-      const calves = q.filter((s) => s.exId === 'db-calf-raise' && s.countsAsSet);
-      expect(calves).toHaveLength(3);
-      for (const s of calves) expect(s.meta).toMatch(/^1–2 LEFT · /);
+      // nothing rides its rest — the calf raises are gone
+      expect(q.some((s) => s.exId === 'db-calf-raise')).toBe(false);
       const idx = rdls.map((r) => q.indexOf(r));
       for (let i = 1; i < idx.length; i++) {
         const gap = q
@@ -847,8 +894,11 @@ describe('rotation (the mechanism outlives the hinge)', () => {
     // round: Saturday's three scored finishers moved here)
     expect(sessionVariantCount(getRehabSession('sunday'))).toBe(2);
     expect(sessionVariantCount(getRehabSession('wod'))).toBe(7);
+    // Night Back (2026-12-02) is pinned to the block week too: its side-hip
+    // move steps by phase, twelve variants
+    expect(sessionVariantCount(getRehabSession('night'))).toBe(12);
     for (const s of REHAB_SESSIONS) {
-      if (['daily', 'sunday', 'wod'].includes(s.id)) continue;
+      if (['daily', 'sunday', 'wod', 'night'].includes(s.id)) continue;
       expect(sessionVariantCount(s), s.id).toBe(1);
       expect(variantLabel(s, 0), s.id).toBeNull();
     }
@@ -893,9 +943,22 @@ describe('rotation (the mechanism outlives the hinge)', () => {
   // for all twelve weeks. Round 3 (his "constantly varied" ask): the
   // warm-ups rotate weekly on every lift day, and Wednesday's Tabata still
   // rotates — nothing else does.
+  // 2026-12-02: six training days. Tuesday's dips and Thursday's pull-ups
+  // are anchors too; Saturday, the conditioning day, has none — its
+  // suicides rotate by WEEK (twelve variants: the effort climbs by phase).
+  // Wednesday's pool became four 4-minute pieces, the thruster and the
+  // burpee among them (his call), and the ring rows left it.
   it('the anchors are fixed; only the warm-ups and Wednesday\'s Tabata rotate', () => {
-    const ANCHOR = { 'd40-a1': 'pull-up-bw', 'd40-b1': 'front-squat', 'd40-c1': 'incline-db-press' };
-    expect(DENSITY40_SESSIONS.map((s) => sessionVariantCount(s))).toEqual([4, 4, 4]);
+    const ANCHOR = {
+      'd40-a1': 'pull-up-bw',
+      'd40-tue': 'ring-dip',
+      'd40-b1': 'front-squat',
+      'd40-thu': 'pull-up-bw',
+      'd40-c1': 'incline-db-press',
+    };
+    expect(DENSITY40_SESSIONS.map((s) => sessionVariantCount(s))).toEqual([
+      4, 4, 4, 4, 4, 12,
+    ]);
     for (const s of DENSITY40_SESSIONS) {
       const rotating = s.blocks.filter((b) => b.rotate);
       // the first block is always the warm-up pool
@@ -913,55 +976,82 @@ describe('rotation (the mechanism outlives the hinge)', () => {
           (st) => st.piece === 'The Anchor' && !st.pair,
         );
         expect(new Set(a.map((st) => st.exId)), `${s.id} v${v}`).toEqual(
-          new Set([ANCHOR[s.id]]),
+          new Set(ANCHOR[s.id] ? [ANCHOR[s.id]] : []),
         );
       }
+      if (s.noAnchor) continue;
       expect(buildStepQueue(s, {}, 4), s.id).toEqual(buildStepQueue(s, {}, 0));
     }
+    // Saturday: the suicides — five in weeks 1–4, six after, the effort
+    // stepping ~70% → ~80% and holding there: the turns cap it (review,
+    // 2026-12-02), so phase 3 is faster exits, not harder plants
+    const sat = getProgramSession('d40-sat');
+    expect(sat.noAnchor).toBe(true);
+    const runs = (v) =>
+      buildStepQueue(sat, {}, v).filter((st) => st.exId === 'suicide' && st.countsAsSet);
+    expect([0, 4, 8].map((v) => runs(v).length)).toEqual([5, 6, 6]);
+    expect(runs(0)[0].cueNote).toMatch(/~70%/);
+    expect(runs(4)[0].cueNote).toMatch(/~80%/);
+    expect(runs(8)[0].cueNote).toMatch(/~80% — fast exits/);
+    expect(runs(8)[0].cueNote).not.toMatch(/90%/);
+    // every run says: foot touch, alternating turns
+    for (const st of runs(0)) expect(st.cueNote).toMatch(/FOOT.*alternating/);
     // 45-min round: Wednesday closes on a REAL metcon that changes every
-    // week — an AMRAP, an EMOM, a for-time ladder, a Tabata
+    // week — four minutes since 2026-12-02: an AMRAP, the burpees, the
+    // thrusters, a Tabata (burpees second: the second slot lands on the
+    // step-ups' heavy weeks, and a loaded squat never follows heavy legs)
     const b1 = getProgramSession('d40-b1');
     const metcons = [0, 1, 2, 3].map((v) => sessionBlocks(b1, v).at(-1));
     expect(metcons.map((t) => [t.name, t.mode])).toEqual([
-      ['Seven', 'amrap'],
-      ['Every Minute', 'emom'],
-      ['Ladder Down', 'fortime'],
+      ['Four', 'amrap'],
+      ['Burpees', 'emom'],
+      ['Thrusters', 'emom'],
       ['Tabata: Jumping Jacks', 'tabata'],
     ]);
-    // 2026-10-20: ring rows, not push-ups — Mon, Tue and Fri already press,
-    // so the metcon stays full-body without a fourth pressing day
-    expect(metcons[0]).toMatchObject({ capSecs: 420 });
+    expect(metcons[0]).toMatchObject({ capSecs: 240 });
     expect(metcons[0].members.map((m) => [m.ex, m.reps])).toEqual([
+      ['jumping-jack', '20'],
       ['band-pull-apart', '10'],
-      ['ring-row', '8'],
-      ['box-step-up', '12'],
+      ['high-knees', '20'],
     ]);
+    // the thruster and the burpee: five a minute, pinned, on a forced-rest
+    // clock — each with its rule-7 swap (jumping jacks; push press). The
+    // thrusters come round every 2:30 (a 75 s clock a station — the floor
+    // every front-racked squat keeps; review, 2026-12-02)
     expect(metcons[1]).toMatchObject({ rounds: 4 });
-    expect(metcons[1].members.map((m) => [m.ex, m.reps])).toEqual([
-      ['box-step-up', '14'],
-      ['ring-row', '10'],
+    expect(metcons[1].members.map((m) => [m.ex, m.reps, m.fixedReps])).toEqual([
+      ['burpee', '5', true],
     ]);
-    expect(metcons[1].note).toMatch(/even minutes ring rows/);
-    expect(metcons[2].members.map((m) => [m.ex, m.repScheme])).toEqual([
-      ['jumping-jack', [30, 20, 10]],
-      ['box-step-up', [16, 12, 8]],
-      ['ring-row', [12, 8, 4]],
+    expect(metcons[1].members[0].alts.map((x) => x.ex)).toEqual(['jumping-jack']);
+    expect(metcons[2]).toMatchObject({ rounds: 2, intervalSecs: 75 });
+    expect(metcons[2].members.map((m) => [m.ex, m.reps])).toEqual([
+      ['db-thruster', '5'],
+      ['band-pull-apart', '15'],
     ]);
-    // no push-up anywhere in the metcon pool, and its rows log no kilos
+    expect(metcons[2].members[0]).toMatchObject({ fixedReps: true });
+    expect(metcons[2].members[0].alts.map((x) => x.ex)).toEqual(['db-push-press']);
+    // no push-up and no ring row anywhere in the pool (he doesn't enjoy them)
     for (const t of metcons) {
       for (const m of t.members || [{ ex: t.ex }]) {
         expect(m.ex, t.name).not.toBe('push-up');
-        if (m.ex === 'ring-row') expect(m.logWeight, t.name).toBe(false);
+        expect(m.ex, t.name).not.toBe('ring-row');
       }
     }
-    // nothing in it is spine-loaded or open-pace banned
+    // nothing open-pace banned in a self-paced piece — the banned two live
+    // only on an EMOM
     for (const t of metcons) {
+      if (t.mode === 'emom') continue;
       for (const m of t.members || [{ ex: t.ex }]) {
         expect(OPEN_PACE_BANNED, `${t.name} ${m.ex}`).not.toContain(m.ex);
       }
     }
-    // the slot is conditioning, and its steps say so
-    expect(b1.blocks.at(-1)).toMatchObject({ finisher: true, conditioning: true });
+    // the slot is conditioning, sits out in the first waking hour, and its
+    // steps say so
+    expect(b1.blocks.at(-1)).toMatchObject({
+      finisher: true,
+      conditioning: true,
+      morning: true,
+    });
     for (let v = 0; v < 4; v++) {
       const st = buildStepQueue(b1, {}, v).filter((x) => x.piece === metcons[v].name);
       expect(st.length, `v${v}`).toBeGreaterThan(0);
@@ -969,23 +1059,23 @@ describe('rotation (the mechanism outlives the hinge)', () => {
     }
     // the AMRAP closes the session, as every AMRAP must
     const q0 = buildStepQueue(b1, {}, 0);
-    expect(q0.at(-1)).toMatchObject({ amrap: true, piece: 'Seven', secs: 420 });
+    expect(q0.at(-1)).toMatchObject({ amrap: true, piece: 'Four', secs: 240 });
   });
 
   // THE WARM-UPS ROTATE (round 3): four per lift day, one per week (variant
   // = week − 1), the same job each time — a pulse raiser, the cat-camel, a
   // day prep, and the day's first pattern last.
   it('each lift day serves four distinct warm-ups, one per week, same job', () => {
-    // Wednesday's warm-up ends on a light rehearsal of the power clean
-    // (2026-10-20: its jumps left, so its pogo hops did too); Friday's still
-    // ends on the springs (it kept its jumps, 2026-11-03)
+    // Wednesday's warm-up ends on the empty-bar squat (2026-12-02: the clean
+    // rehearsal left with the power block); Friday's still ends on the
+    // springs (it kept its jumps, 2026-11-03); Tuesday's on easy push-ups
+    // before the dips (2026-12-02)
     const WARM_LAST = {
-      // Wednesday: the empty-bar front squat, then the hang power clean
-      'd40-b1': ['front-squat', 'db-hang-clean'],
+      'd40-b1': ['front-squat'],
       // Friday: the springs, then two easy broad jumps (the max ones next)
       'd40-c1': ['pogo-hop', 'broad-jump'],
+      'd40-tue': ['push-up'],
     };
-    const REHEARSAL = { 'd40-b1': 'db-hang-clean' };
     for (const s of DENSITY40_SESSIONS) {
       const pool = s.blocks[0].rotate;
       const shapes = pool.map((w) => w.members.map((m) => m.ex).join(','));
@@ -1036,11 +1126,8 @@ describe('rotation (the mechanism outlives the hinge)', () => {
           expect(!!j, `${s.id} wk${i + 1} ${ex}`).toBe(s.id === 'd40-c1');
           if (j) expect(j.ballistic).toBe(true);
         }
-        if (REHEARSAL[s.id]) {
-          const r = w.members.find((m) => m.ex === REHEARSAL[s.id]);
-          expect(r, `${s.id} wk${i + 1}`).toMatchObject({ ballistic: true, reps: '5' });
-          expect(r.note, `${s.id} wk${i + 1}`).toMatch(/easy reps/);
-        }
+        // no power rehearsal anywhere since 2026-12-02
+        expect(w.members.some((m) => m.ex === 'db-hang-clean'), `${s.id} wk${i + 1}`).toBe(false);
         const bar = w.members.find((m) => m.ex === 'front-squat');
         if (bar) expect(bar.amberEx).toBe('box-squat');
       }
@@ -1057,9 +1144,19 @@ describe('rotation (the mechanism outlives the hinge)', () => {
         );
       }
     }
-    // Monday has no power rehearsal — nothing ballistic at all
-    for (const w of getProgramSession('d40-a1').blocks[0].rotate) {
-      expect(w.members.some((m) => m.ballistic), 'Monday warm-up').toBe(false);
+    // only Friday's warm-up holds anything ballistic (the springs)
+    for (const s of DENSITY40_SESSIONS.filter((x) => x.id !== 'd40-c1')) {
+      for (const w of s.blocks[0].rotate) {
+        expect(w.members.some((m) => m.ballistic), `${s.id} warm-up`).toBe(false);
+      }
+    }
+    // Thursday opens with Monday's four warm-ups, two weeks out of step —
+    // the two pull days never open the same way in one week
+    const mon = getProgramSession('d40-a1').blocks[0].rotate;
+    const thu = getProgramSession('d40-thu').blocks[0].rotate;
+    for (let v = 0; v < 4; v++) {
+      expect(thu[v], `v${v}`).toEqual(mon[(v + 2) % 4]);
+      expect(thu[v], `v${v}`).not.toEqual(mon[v]);
     }
     // the player: a counted move is YOUR PACE with its number and a Done, no
     // clock, its estimate the old timer's; the side plank is a timer a side
@@ -1082,21 +1179,31 @@ describe('rotation (the mechanism outlives the hinge)', () => {
 
   // No two days share a shape: Monday closes on Wings (moved after the hinge
   // in round 2 — the RDL goes first, fresh), Wednesday on a metcon (week 1:
-  // the seven-minute AMRAP), Friday on the dips, pull-ups and calves (the
-  // legs moved up behind the press, 2026-11-10 — big compounds first).
+  // the four-minute AMRAP). 2026-12-02, six days: Tuesday on the Pallof
+  // press, Thursday on its back EMOM, Friday on the lunges and push-ups,
+  // Saturday on the leg raises — and two days carry conditioning finishers
+  // (Wednesday's metcon, Saturday's suicides and carries).
   it('each day closes on a different kind of block', () => {
     const lasts = DENSITY40_SESSIONS.map((s) => sessionBlocks(s, 0).at(-1));
-    expect(lasts.map((b) => b.name)).toEqual([
+    const names = lasts.map((b) => b.name ?? b.ex);
+    expect(names).toEqual([
       'Wings',
-      'Seven',
-      'Dips, Pull-Ups & Calves',
+      'pallof-press',
+      'Four',
+      // Thursday closes on the core holds since the review (2026-12-02): the
+      // trunk work runs Thu and Sat whether or not Night Back happens
+      'bird-dog',
+      'Legs & Push-Ups',
+      'lying-leg-raise',
     ]);
-    expect(lasts.map((b) => b.mode)).toEqual(['circuit', 'amrap', 'circuit']);
-    // the one conditioning finisher on a lift day is Wednesday's
+    expect(new Set(names).size).toBe(names.length);
     expect(DENSITY40_SESSIONS.map((s) => s.blocks.some((b) => b.finisher))).toEqual([
+      false,
       false,
       true,
       false,
+      false,
+      true,
     ]);
   });
 
@@ -1120,33 +1227,40 @@ describe('rotation (the mechanism outlives the hinge)', () => {
     const rows = sessionOverview(c1, {}, 0);
     expect(rows).toHaveLength(c1.blocks.length);
     // a named superset reads as a piece: its name, its format, its moves
-    const legs = rows.find((r) => r.title === 'Legs & Back');
+    const legs = rows.find((r) => r.title === 'Legs & Push-Ups');
     expect(legs.piece).toBe(true);
     expect(legs.detail).toBe('SETS · 3 rounds'); // the three-set cap (2026-11-10)
-    // no sliders (his kit): Legs & Back is the rear-foot split squat and the
-    // lat pulldown, 20 s apart; the hamstring curl moved to the cable
+    // 2026-12-02 (his call: dynamic over static): the front-rack reverse
+    // lunge for the Bulgarian, and the push-ups — the pulldown moved to
+    // Tuesday and Thursday; 20 s apart
     expect(legs.members.map((m) => m.name)).toEqual([
-      'Rear-Foot-Elevated Split Squat',
-      'Lat Pulldown',
+      'DB Front-Rack Reverse Lunge',
+      'Feet-Elevated Push-Up',
     ]);
-    expect(c1.blocks.flatMap((b) => b.rotate || [b]).find((b) => b?.name === 'Legs & Back').betweenSecs).toBe(20);
-    // Friday's four blocks, in order, after the warm-up (round 2: the Jumps
-    // EMOM before the press; 2026-11-10, his call: the legs straight after
-    // the press while there's energy, then the dips, pull-ups and calves)
+    expect(c1.blocks.flatMap((b) => b.rotate || [b]).find((b) => b?.name === 'Legs & Push-Ups').betweenSecs).toBe(20);
+    // Friday's blocks, in order, after the warm-up (round 2: the Jumps EMOM
+    // before the press; 2026-11-10, his call: the legs straight after the
+    // press while there's energy; 2026-12-02: the dips, pull-ups and calves
+    // left — the 30-minute day)
     expect(rows.map((r) => r.title)).toEqual([
       'Warm-Up',
       'Jumps',
       'The Anchor',
-      'Legs & Back',
-      'Dips, Pull-Ups & Calves',
+      'Legs & Push-Ups',
     ]);
     const jumps = rows.find((r) => r.title === 'Jumps');
     expect(jumps.members).toEqual([
       { name: 'Broad Jump', detail: '3' },
       { name: 'Skater Bound', detail: '3/side' },
     ]);
-    const dips = rows.find((r) => r.title === 'Dips, Pull-Ups & Calves');
-    expect(dips.members.map((m) => m.name)).toEqual(['Ring Dip', 'Strict Pull-Up', 'DB Calf Raise']);
+    // the dips open Tuesday now, laterals in their rest (2026-12-02)
+    const tueAnchor = sessionOverview(getProgramSession('d40-tue'), {}, 0).find(
+      (r) => r.title === 'The Anchor',
+    );
+    expect(tueAnchor.members.map((m) => m.name)).toEqual([
+      'Ring Dip',
+      '+ DB Lateral Raise',
+    ]);
     // the anchor's pair reads as its own member row
     const anchor = rows.find((r) => r.title === 'The Anchor');
     expect(anchor.members).toEqual([
@@ -1176,8 +1290,9 @@ describe('the cable leg curl', () => {
         .filter((b) => b?.members)
         .flatMap((b) => b.members.filter((m) => m.ex === 'cable-leg-curl').map((m) => [s.id, b, m])),
     );
+    // 2026-12-02: its partner is the weighted step-up now
     expect(curls.map(([id, b, m]) => [id, b.name, m.reps, !!m.fixedReps])).toEqual([
-      ['d40-b1', 'Split Squat & Curl', '10/leg', false], // 45-min round: 10/leg
+      ['d40-b1', 'Step-Up & Curl', '10/leg', false], // 45-min round: 10/leg
     ]);
     for (const [, , m] of curls) expect(m.ladderCap).toBeUndefined();
     expect(JSON.stringify(DENSITY40_SESSIONS)).not.toContain('slider-leg-curl');
@@ -1271,7 +1386,9 @@ describe('Density 40 program', () => {
       expect(a, id).toHaveLength(working + 1); // 1 to build
       const build = a.filter((s) => s.phase === 'RAMP');
       expect(build, id).toHaveLength(1);
-      expect(build[0].secs, id).toBe(150); // same interval as the working sets
+      // the press builds on its working clock; the squat's two light ramp
+      // sets run on 2:00 since the 30-minute cap (2026-12-02)
+      expect(build[0].secs, id).toBe(id === 'd40-b1' ? 120 : 150);
       expect(build[0].logWeight, id).toBe(false);
       expect(build[0].countsAsSet, id).toBe(false);
       expect(build[0].meta, id).toMatch(/WARM-UP/);
@@ -1279,8 +1396,10 @@ describe('Density 40 program', () => {
       expect(sets, id).toHaveLength(working);
       for (const w of sets) expect(w.countsAsSet, id).toBe(true);
     }
-    // Wednesday's squat runs every working set on the full 2:30
-    for (const s of anchorOf('d40-b1')) expect(s.secs).toBe(150);
+    // Wednesday's squat runs every WORKING set on the full 2:30
+    for (const s of anchorOf('d40-b1').filter((x) => x.phase !== 'RAMP')) {
+      expect(s.secs).toBe(150);
+    }
     // QA round: a working anchor set says SET n OF m — the build rounds are
     // not counted in it
     expect(anchorOf('d40-b1').map((s) => s.meta)).toEqual([
@@ -1376,15 +1495,17 @@ describe('Density 40 program', () => {
   // push press (the clean & press capped the clean at what he can press).
   // 2026-11-03 (his call, "actually pretty fun"): Friday keeps its broad
   // jumps and skater bounds.
-  it('power comes before the anchor on Wed and Fri: DB lifts Wednesday, jumps Friday', () => {
+  // 2026-12-02 (the 30-minute day): Wednesday's Power block left — it was
+  // the fifth block; Friday's jumps carry the power work and Saturday's
+  // suicides the speed. No power before any other anchor.
+  it('power comes before the anchor on Friday: the jumps, and nowhere else', () => {
     const WORK = {
-      'd40-b1': { piece: 'Power', ex: ['db-hang-clean', 'db-push-press'], secs: 60 },
       'd40-c1': { piece: 'Jumps', ex: ['broad-jump', 'skater-bound'], secs: 45 },
     };
     for (const [id, want] of Object.entries(WORK)) {
       for (let v = 0; v < 4; v++) {
         const q = buildStepQueue(getProgramSession(id), {}, v);
-        // the working power minutes (the warm-up's rehearsal and pogo aside)
+        // the working power minutes (the warm-up's pogo aside)
         const power = q.filter((s) => want.ex.includes(s.exId) && s.kind === 'work' && !s.warmup);
         expect(power.length, `${id} v${v}`).toBeGreaterThan(0);
         const anchorAt = q.findIndex((s) => s.piece === 'The Anchor');
@@ -1396,35 +1517,19 @@ describe('Density 40 program', () => {
         }
       }
     }
-    // Wednesday: the Power EMOM, flagged ballistic at the source — the hang
-    // power clean then the push press, triples pinned, heavier doubles in
-    // phase 3
+    // Wednesday: no power block, no clean rehearsal — the warm-up ends on
+    // the empty-bar squat and the front squat comes next
     const wed = getProgramSession('d40-b1');
-    const power = wed.blocks.find((b) => b.name === 'Power');
-    expect(power).toMatchObject({ mode: 'emom', ballistic: true, rounds: 3 });
-    expect(power.members.map((m) => [m.ex, m.reps, m.phaseReps])).toEqual([
-      ['db-hang-clean', '3', { 3: '2' }],
-      ['db-push-press', '3', { 3: '2' }],
-    ]);
-    for (const m of power.members) expect(m.fixedReps, m.ex).toBe(true);
-    expect(power.members[0].note).toMatch(/From the hang, above the knee/);
-    expect(power.members[0].note).toMatch(/Heavier than your press/);
-    expect(wed.blocks.indexOf(power)).toBeLessThan(wed.blocks.findIndex((b) => b.rotate?.[0]?.anchor));
-    expect(wed.blocks.some((b) => b.name === 'Jumps')).toBe(false);
-    // Wednesday's warm-ups (all four) end on a light hang power clean,
-    // flagged ballistic so an amber or tired morning drops it
+    expect(wed.blocks.some((b) => b.name === 'Power')).toBe(false);
+    expect(JSON.stringify(wed)).not.toContain('db-hang-clean');
     for (const wedWarm of wed.blocks[0].rotate) {
       expect(wedWarm.warmup).toBe(true);
-      expect(wedWarm.members.at(-1)).toMatchObject({
-        ex: 'db-hang-clean',
-        ballistic: true,
-        countsAsSet: false,
-        logWeight: false,
-      });
+      expect(wedWarm.members.at(-1).ex).toBe('front-squat');
     }
+    expect(wed.blocks[1].rotate?.[0]?.anchor).toBe(true);
     // Friday: the Jumps EMOM — unloaded, pinned, and flagged ballistic +
-    // prime (a short day spends these minutes first). Round 3: three rounds
-    // on a 45 s clock — +50% contacts in the same minutes
+    // prime (a short day spends these minutes first). Round 3: a 45 s clock;
+    // two rounds since 2026-12-02 (the 30-minute day)
     const friS = getProgramSession('d40-c1');
     expect(friS.blocks.some((b) => b.name === 'Power')).toBe(false);
     const jumpsBlock = friS.blocks.find((b) => b.name === 'Jumps');
@@ -1432,7 +1537,7 @@ describe('Density 40 program', () => {
       mode: 'emom',
       ballistic: true,
       prime: true,
-      rounds: 3,
+      rounds: 2,
       intervalSecs: 45,
     });
     expect(jumpsBlock.members.map((m) => [m.ex, m.reps])).toEqual([
@@ -1455,13 +1560,15 @@ describe('Density 40 program', () => {
       ]);
     }
     const friJumps = buildStepQueue(friS).filter((s) => s.piece === 'Jumps');
-    expect(friJumps).toHaveLength(6); // 2 stations × 3 rounds
+    expect(friJumps).toHaveLength(4); // 2 stations × 2 rounds
     expect(friJumps.every((s) => s.logWeight === false)).toBe(true);
-    // Monday has no power work; no lift day serves the snatch or the clean
-    // & press
-    for (let v = 0; v < 4; v++) {
-      const mon = buildStepQueue(getProgramSession('d40-a1'), {}, v);
-      expect(mon.some((s) => s.ballistic), `mon v${v}`).toBe(false);
+    // Monday, Tuesday and Thursday have no power work; no lift day serves
+    // the snatch or the clean & press
+    for (const id of ['d40-a1', 'd40-tue', 'd40-thu']) {
+      for (let v = 0; v < 4; v++) {
+        const q = buildStepQueue(getProgramSession(id), {}, v);
+        expect(q.some((s) => s.ballistic), `${id} v${v}`).toBe(false);
+      }
     }
     for (const s of DENSITY40_SESSIONS) {
       for (let v = 0; v < 4; v++) {
@@ -1494,13 +1601,19 @@ describe('Density 40 program', () => {
   // counter that makes a superset set countable. Bodyweight and band work
   // in the finishers is paced by the clock, and the ballistics are never
   // tempo-paced at all (speed work can't run to a metronome).
+  // 2026-12-02: Monday, Tuesday and Thursday run every loaded set on a
+  // clock and Saturday lifts nothing loaded, so the self-paced loaded sets
+  // are Wednesday's step-ups and curls and Friday's lunges — every one must
+  // still carry its rep counter
   it('every loaded self-paced set carries the tempo guide (the rep counter)', () => {
     for (const session of DENSITY40_SESSIONS) {
       for (let v = 0; v < 4; v++) {
         const manual = buildStepQueue(session, {}, v).filter(
           (s) => s.kind === 'work' && s.manual && s.logWeight === true,
         );
-        expect(manual.length, session.id).toBeGreaterThan(0);
+        if (['d40-b1', 'd40-c1'].includes(session.id)) {
+          expect(manual.length, session.id).toBeGreaterThan(0);
+        }
         for (const s of manual) {
           expect(s.repTempo, `${s.exId} repTempo`).toBeTruthy();
           expect(s.repTarget, `${s.exId} repTarget`).toBeGreaterThan(0);
@@ -1509,21 +1622,28 @@ describe('Density 40 program', () => {
     }
   });
 
-  // One RAMP step per lift day: the anchor's build round on Wed and Fri; on
-  // Monday the bodyweight pull-up has nothing to build to, and the one ramp
-  // is the heavier hinge day's unlogged RDL set (2026-10-10).
+  // One RAMP step per loaded lift day: the anchor's build round on Wed and
+  // Fri; on Monday the bodyweight pull-up has nothing to build to, and the
+  // one ramp is the heavier hinge day's unlogged RDL set (2026-10-10).
+  // 2026-12-02: Tuesday's dips and Thursday's pull-ups are bodyweight — no
+  // build round, like Monday's pull-ups — and Saturday has no anchor; their
+  // only RAMP steps are the suicides' warm-up runs, which never log or count.
   it('a build round can never become volume, on any day or variant', () => {
+    const RAMP = { 'd40-a1': 'rdl', 'd40-b1': 'front-squat', 'd40-c1': 'incline-db-press' };
     for (const session of DENSITY40_SESSIONS) {
       for (let v = 0; v < sessionVariantCount(session); v++) {
         const build = buildStepQueue(session, {}, v).filter(
           (s) => s.phase === 'RAMP',
         );
-        expect(build.length, session.id).toBe(1);
-        expect(build[0].exId, session.id).toBe(
-          { 'd40-a1': 'rdl', 'd40-b1': 'front-squat', 'd40-c1': 'incline-db-press' }[
-            session.id
-          ],
-        );
+        if (session.id === 'd40-sat') {
+          expect(build.length, session.id).toBe(3);
+          expect(build.every((s) => s.exId === 'suicide'), session.id).toBe(true);
+        } else if (RAMP[session.id]) {
+          expect(build.length, session.id).toBe(1);
+          expect(build[0].exId, session.id).toBe(RAMP[session.id]);
+        } else {
+          expect(build.length, session.id).toBe(0);
+        }
         for (const r of build) {
           expect(r.logWeight, session.id).toBe(false);
           expect(r.countsAsSet, session.id).toBe(false);
@@ -1532,14 +1652,15 @@ describe('Density 40 program', () => {
     }
   });
 
-  // THE CAP IS 45 MIN (his ask: "until 45 mins instead of sacrificing
-  // load"): every lift day, every variant, lands 30–45 minutes.
-  it('every lift day fits the 45-minute cap, on every variant', () => {
+  // THE CAP IS 30 MIN (2026-12-02, his call: "being a dad … we have to max
+  // it out around 30 minutes"; was 45): every training day, every variant,
+  // lands 20–30 minutes.
+  it('every lift day fits the 30-minute cap, on every variant', () => {
     for (const session of DENSITY40_SESSIONS) {
       for (let v = 0; v < sessionVariantCount(session); v++) {
         const mins = estimateSessionMins(session, v);
-        expect(mins, `${session.id}/v${v}`).toBeGreaterThanOrEqual(30);
-        expect(mins, `${session.id}/v${v}`).toBeLessThanOrEqual(45);
+        expect(mins, `${session.id}/v${v}`).toBeGreaterThanOrEqual(20);
+        expect(mins, `${session.id}/v${v}`).toBeLessThanOrEqual(30);
       }
     }
   });
@@ -1549,47 +1670,44 @@ describe('Density 40 program', () => {
   // supersets with rest timers. These guard the two things that make that
   // safe: volume stays exactly auditable, and AMRAP never carries programmed
   // volume.
-  // Wednesday's Power piece: the hang power clean and the push press stay
-  // on forced rest (the broad jump left it on 2026-10-20).
+  // 2026-12-02: read on Tuesday's Upper EMOM (Wednesday's Power left) —
+  // five stations, three rounds, a station a minute
   it('an EMOM emits one interval step per minute, no preps mid-piece', () => {
-    const q = buildStepQueue(getProgramSession('d40-b1'));
-    const piece = q.filter((s) => s.piece === 'Power');
-    expect(piece).toHaveLength(6); // 2 stations × 3 rounds
+    const q = buildStepQueue(getProgramSession('d40-tue'));
+    const piece = q.filter((s) => s.piece === 'Upper EMOM');
+    expect(piece).toHaveLength(15); // 5 stations × 3 rounds
     for (const s of piece) {
       expect(s.kind).toBe('work');
       expect(s.secs).toBe(60);
       expect(s.emom).toBe(true);
       expect(s.manual).toBeUndefined(); // the clock runs it, not a tap
-      expect(s.pieceFormat).toBe('EMOM 6');
+      expect(s.pieceFormat).toBe('EMOM 15');
     }
-    expect(piece[0].meta).toBe('MIN 1 OF 6 · ROUND 1 OF 3');
-    expect(piece.at(-1).meta).toBe('MIN 6 OF 6 · ROUND 3 OF 3');
+    expect(piece[0].meta).toBe('MIN 1 OF 15 · ROUND 1 OF 3');
+    expect(piece.at(-1).meta).toBe('MIN 15 OF 15 · ROUND 3 OF 3');
     // a prep or a rest between minutes would silently eat one
     const first = q.indexOf(piece[0]);
     const last = q.indexOf(piece.at(-1));
     expect(q.slice(first, last + 1).every((s) => s.kind === 'work')).toBe(true);
   });
 
+  // 2026-12-02: read on Thursday's Back EMOM — the pulldown, row and curl
+  // log their kilos every minute; the band lateral logs none
   it('EMOM minutes still log load, so progression survives the format', () => {
-    const q = buildStepQueue(getProgramSession('d40-b1'));
-    const power = q.filter((s) => s.piece === 'Power');
-    const press = power.filter((s) => s.exId === 'db-push-press');
-    expect(press).toHaveLength(3);
-    for (const s of press) {
-      expect(s.logWeight).toBe(true);
-      expect(s.countsAsSet).toBe(true);
-      expect(s.reps).toBe('3'); // fixed dose — never descended or maxed
+    const q = buildStepQueue(getProgramSession('d40-thu'));
+    const piece = q.filter((s) => s.piece === 'Back EMOM');
+    for (const ex of ['lat-pulldown', 'chest-supported-row', 'hammer-curl']) {
+      const sets = piece.filter((s) => s.exId === ex);
+      expect(sets, ex).toHaveLength(3);
+      for (const s of sets) {
+        expect(s.logWeight, ex).toBe(true);
+        expect(s.countsAsSet, ex).toBe(true);
+        expect(s.reps, ex).toBe('10');
+      }
     }
-    // the hang power clean is a loaded DB lift (it replaced the bodyweight
-    // broad jump, 2026-10-20): it logs its kilos too, at a fixed 3
-    const cleans = power.filter((s) => s.exId === 'db-hang-clean');
-    expect(cleans).toHaveLength(3);
-    for (const s of cleans) {
-      expect(s.logWeight).toBe(true);
-      expect(s.countsAsSet).toBe(true);
-      expect(s.reps).toBe('3');
-    }
-    expect(power.some((s) => s.exId === 'broad-jump')).toBe(false);
+    const band = piece.filter((s) => s.exId === 'band-lateral-raise');
+    expect(band).toHaveLength(3);
+    expect(band.every((s) => s.logWeight === false && s.countsAsSet)).toBe(true);
   });
 
   // THE RULE THAT MUST NOT BREAK: a format whose volume is "whatever you
@@ -1704,18 +1822,20 @@ describe('Density 40 program', () => {
     );
 
   // THE WEEK HAS ONE SHAPE (2026-08-10). The old 45-minute ceiling covered
-  // rehab + lift stacked on one day. Nothing stacks now: Mon/Wed/Fri are lifts
-  // and the other four days are the 48-minute back program, so what matters is
-  // that no day is the outlier he starts skipping.
+  // rehab + lift stacked on one day; what matters is that no day is the
+  // outlier he starts skipping. 2026-12-02: six training days and no Back &
+  // Hips day — so the six days sit in one band, within 8 minutes of each
+  // other, every variant.
   it('every lift day lands in the same band as a rehab day', () => {
-    const rehab = estimateSessionMins(getRehabSession('daily'));
-    for (const session of DENSITY40_SESSIONS) {
-      for (let v = 0; v < sessionVariantCount(session); v++) {
-        const mins = estimateSessionMins(session, v);
-        expect(Math.abs(mins - rehab), `${session.id}/v${v}`).toBeLessThanOrEqual(
-          12,
-        );
-      }
+    const all = DENSITY40_SESSIONS.flatMap((s) =>
+      Array.from({ length: sessionVariantCount(s) }, (_, v) => [
+        `${s.id}/v${v}`,
+        estimateSessionMins(s, v),
+      ]),
+    );
+    const hi = Math.max(...all.map(([, m]) => m));
+    for (const [id, mins] of all) {
+      expect(hi - mins, id).toBeLessThanOrEqual(8);
     }
   });
 
@@ -1769,15 +1889,16 @@ describe('exercise swaps (sanctioned alternates)', () => {
 
   it('piece stations swap to sanctioned alts; unsanctioned swaps are ignored', () => {
     // superset members carry equipment fallbacks — same muscle job, so a
-    // swap changes the implement, never the dose (Friday: RFE → DB split squat)
+    // swap changes the implement, never the dose (Friday, 2026-12-02: the
+    // front-rack lunge → DB split squat)
     const legs = buildStepQueue(getProgramSession('d40-c1'), {
-      'rfe-split-squat': 'db-split-squat',
+      'db-front-rack-lunge': 'db-split-squat',
     });
     const split = legs.filter((s) => s.exId === 'db-split-squat' && s.countsAsSet);
-    expect(split).toHaveLength(3); // Legs & Back is three rounds
+    expect(split).toHaveLength(3); // Legs & Push-Ups is three rounds
     expect(split[0].logWeight).toBe(true); // a DB alt logs kilos
     expect(split[0].reps).toBe('8/leg');
-    expect(legs.some((s) => s.exId === 'rfe-split-squat' && s.kind === 'work')).toBe(false);
+    expect(legs.some((s) => s.exId === 'db-front-rack-lunge' && s.kind === 'work')).toBe(false);
 
     // and an unsanctioned swap is ignored even on a slot that does have alts
     const q = buildStepQueue(d40a, {
@@ -1787,21 +1908,23 @@ describe('exercise swaps (sanctioned alternates)', () => {
     expect(q.some((s) => s.exId === 'front-squat')).toBe(false);
   });
 
-  // The rule is read on Friday's Legs & Back, which goes HEAVY in week 2.
+  // The rule is read on Wednesday's Step-Up & Curl, which goes HEAVY in week
+  // 2 (2026-12-02: Friday's lunge lost its heavy week in the review).
   it('a swapped alt serves its OWN heavy-week reps, never the primary\'s', () => {
     // QA round: Wings leads with the chest-supported row (ring-row alt)
     const a1 = getProgramSession('d40-a1');
     expect(
       a1.blocks.flatMap((b) => b.rotate || [b]).find((b) => b?.name === 'Wings').members[0],
     ).toMatchObject({ ex: 'chest-supported-row', reps: '10', alts: [{ ex: 'ring-row', reps: '10' }] });
-    // the un-swapped pulldown runs heavy (~70% of 10) in Friday's week 2
-    const row = buildStepQueue(applyFormats(getProgramSession('d40-c1'), 2), {}, 1).filter(
-      (s) => s.exId === 'lat-pulldown' && s.countsAsSet,
+    // the un-swapped step-up runs heavy (~70% of 8/leg) in Wednesday's week 2
+    const row = buildStepQueue(applyFormats(getProgramSession('d40-b1'), 2), {}, 1).filter(
+      (s) => s.exId === 'box-step-up' && s.countsAsSet,
     );
-    expect(row.map((s) => s.reps)).toEqual(['7', '7', '7']);
-    // a loaded alt takes the heavy week by its OWN prescription
-    const shaped = applyFormats(getProgramSession('d40-c1'), 2);
-    const q = buildStepQueue(shaped, { 'rfe-split-squat': 'db-split-squat' }, 1);
+    expect(row.map((s) => s.reps)).toEqual(['6/leg', '6/leg', '6/leg']);
+    // a loaded alt (the split squat it replaced) takes the heavy week by its
+    // OWN prescription
+    const shaped = applyFormats(getProgramSession('d40-b1'), 2);
+    const q = buildStepQueue(shaped, { 'box-step-up': 'db-split-squat' }, 1);
     const split = q.filter((s) => s.exId === 'db-split-squat' && s.countsAsSet);
     expect(split).toHaveLength(3);
     for (const s of split) {
@@ -1831,9 +1954,10 @@ describe('exercise swaps (sanctioned alternates)', () => {
   it('a swapped alt carries its own flags (bodyweight never logs kilograms)', () => {
     // resolveSwap merges the WHOLE alt spec — logWeight:false on a push-up
     // fallback must reach the step, or the player logs phantom weight.
-    // Friday's ring dip falls back to feet-elevated push-ups
-    const c1 = getProgramSession('d40-c1');
-    const q = buildStepQueue(c1, { 'ring-dip': 'elevated-pushup' }, 0);
+    // Tuesday's ring dip (Friday's until 2026-12-02) falls back to
+    // feet-elevated push-ups
+    const tue = getProgramSession('d40-tue');
+    const q = buildStepQueue(tue, { 'ring-dip': 'elevated-pushup' }, 0);
     const pushups = q.filter(
       (s) => s.exId === 'elevated-pushup' && s.baseEx === 'ring-dip',
     );
@@ -1958,22 +2082,26 @@ describe('the Sunday rest day', () => {
   });
 
   // TWO REAL REST DAYS (2026-11-10, his call): Sunday is a walk and nothing
-  // else; Thursday is a walk with the Easy Back one tap away, opt-in
-  it('Thursday and Sunday are a walk — Thursday\'s Easy Back optional', () => {
+  // else; Thursday was a walk with the Easy Back one tap away, opt-in.
+  // 2026-12-02 (his call: "ok if we fill up Thursday"): six short training
+  // days — Thursday is the back & shoulders day; Sunday is the one rest day.
+  // The Easy Back stays in the library, optional; Night Back is the evening
+  // routine, never on the calendar.
+  it('Sunday is a walk; Monday to Saturday train', () => {
     expect(WEEK_PLAN[0]).toEqual([{ type: 'walk' }]);
-    expect(WEEK_PLAN[4]).toEqual([{ type: 'walk' }, { type: 'rehab', session: 'sunday' }]);
+    expect(WEEK_PLAN[4]).toEqual([{ type: 'lift', session: 'd40-thu' }]);
     expect(OPTIONAL_SESSIONS.has('sunday')).toBe(true);
+    expect(OPTIONAL_SESSIONS.has('night')).toBe(true);
     expect(getRehabSession('sunday').name).toBe('Easy Back');
-    expect(REST_WEEKDAYS).toEqual([0, 4]);
-    // the training days: lifts Mon/Wed/Fri, Back & Hips Tue/Sat
+    expect(REST_WEEKDAYS).toEqual([0]);
     expect(WEEK_PLAN.map((d) => d.map((i) => i.session || i.type).join('+'))).toEqual([
       'walk',
       'd40-a1',
-      'rehab',
+      'd40-tue',
       'd40-b1',
-      'walk+sunday',
+      'd40-thu',
       'd40-c1',
-      'rehab',
+      'd40-sat',
     ]);
   });
 });

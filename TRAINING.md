@@ -82,9 +82,10 @@
 
 ## Week at a glance
 
-> **Current week (2026-11-10):** Mon lift · Tue Back & Hips · Wed lift ·
-> **Thu rest** (walk; optional Easy Back) · Fri lift · Sat Back & Hips ·
-> **Sun rest** (walk). No exercise above three sets. The table below is the
+> **Current week (2026-12-02):** Mon pull + hinge · Tue dips & arms · Wed
+> legs · Thu back & shoulders · Fri press + legs · Sat suicides & carries ·
+> **Sun rest** (walk). Every day 30 minutes at most; Night Back (~17 min)
+> any night, aim for 4. No exercise above three sets. The table below is the
 > original 2026-07 design, kept for its rationale — see
 > [BLOCK-01.md](BLOCK-01.md) and `src/workout/program.js` for what the app
 > serves.

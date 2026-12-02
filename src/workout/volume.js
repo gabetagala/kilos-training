@@ -109,6 +109,10 @@ export const MUSCLE_MAP = {
   'pallof-press': {},
   // conditioning, like the sprint it replaced
   suicide: {},
+  // the carve-outs (2026-12-02): five light reps a minute is conditioning,
+  // not a set of anything — counted like the cardio stations
+  'db-thruster': {},
+  burpee: {},
 };
 
 export const MEV = 4;
@@ -161,15 +165,16 @@ export const TARGETS = {
   // one RDL (Mon) and the cable curls (Wed); Saturday's suicides add the
   // uncounted rest
   hams: 6,
-  // Monday's hinge and Thursday's pull-ups carry them in their rest
-  calves: 6,
 };
 
 // Front delts are intentionally unserved — their MEV is ~0 because every
 // press saturates them. Flagging them red twelve times is noise, not signal.
 // obliques too (round 5): Saturday's suitcase carry credits them, but their
 // real dose is the daily side plank the tally deliberately excludes
-export const EXPECTED_LOW = new Set(['frontdelt', 'obliques']);
+// calves too (2026-12-02): the calf raises left with the "singular
+// movements" (his call) — Friday's jumps, the warm-ups' pogo hops and
+// Saturday's suicides train them, and none of that is a counted set
+export const EXPECTED_LOW = new Set(['frontdelt', 'obliques', 'calves']);
 
 // Sessions whose ENTIRE content is exempt from the hypertrophy tally.
 // The rebuilt 'daily' carries a topper EMOM that IS hypertrophy work, so its

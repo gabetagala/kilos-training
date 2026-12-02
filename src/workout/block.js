@@ -237,6 +237,8 @@ export const OPEN_PACE_BANNED = [
   'broad-jump',
   // sprints (2026-10-10): top speed only on a clock that forces the walk back
   'sprint',
+  // the suicides that replaced them (2026-12-02): the turns stay on a clock
+  'suicide',
   'pogo-hop',
   // The hang clean & press rides the SAME carve-out terms as the hang
   // snatch (2026-08-15): above the knee, light DBs, and only where the
@@ -247,6 +249,10 @@ export const OPEN_PACE_BANNED = [
   // a shear/rotation component that degrades with fatigue — skater bounds
   // are 20-second-burst work, tabata/EMOM only, never an open grind.
   'skater-bound',
+  // 2026-12-02 (his call): the thruster and the burpee — five a minute on a
+  // forced-rest clock is the whole carve-out; a raced set is what it forbids
+  'db-thruster',
+  'burpee',
 ];
 
 /** Formats this piece may legally rotate through, safety applied. */

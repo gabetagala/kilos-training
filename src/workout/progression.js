@@ -165,5 +165,8 @@ export const REPS_FIRST = new Set([
   // go up, so a held morning still has a lever
   'db-split-squat',
   'rfe-split-squat',
+  // and the moves that replaced them (2026-12-02): the same 8 → 11 a leg
+  'db-front-rack-lunge',
+  'box-step-up',
   'cable-leg-curl',
 ]);

@@ -469,7 +469,14 @@ export function createStepEngine(exercises = {}) {
               // logged as "eased", its heavy weeks never progressed): it
               // confirms its reps on the REPS DONE row, carries its heavy
               // flag, and earns a target like any other
-              ...(block.emomDay && !warm
+              // …and so is a set in a piece BUILT as an EMOM (2026-12-02: the
+              // 30-minute days put Monday's hinge and Wings, and the Tue/Thu
+              // EMOMs, on a clock — without this their loads never earned a
+              // target). Ballistic and conditioning pieces stay out: jumps and
+              // metcons have no load to progress.
+              ...((block.emomDay ||
+                (block.isPiece && !block.ballistic && !block.conditioning)) &&
+              !warm
                 ? { build: true, ...(r.heavy ? { heavy: true } : {}) }
                 : {}),
               // the heavy slot — the one place load progression is suggested

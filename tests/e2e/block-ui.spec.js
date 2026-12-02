@@ -177,7 +177,7 @@ test('the block calendar shows all 12 weeks and every part of a session', async 
 // real week for week 12 to be comparable to it. Before it starts the program
 // is fully usable, it just isn't counting.
 
-test('pre-block state + rehab on the two days that carry it', async ({ page }) => {
+test('pre-block state, and no rehab rows on the calendar', async ({ page }) => {
   const errors=[]; page.on('console',m=>m.type()==='error'&&errors.push(m.text()));
   page.on('pageerror',e=>errors.push(String(e)));
   await page.goto('/');
@@ -187,24 +187,27 @@ test('pre-block state + rehab on the two days that carry it', async ({ page }) =
   console.log('BANNER:', (await page.locator('#block-banner').textContent())?.replace(/\s+/g,' ').trim());
   console.log('START:', await page.evaluate(()=>localStorage.getItem('kilos-block-start')));
   console.log('IS MONDAY?', await page.evaluate(()=>new Date(JSON.parse(localStorage.getItem('kilos-block-start'))).getDay()));
-  // Back & Hips runs Tue/Sat since 2026-11-10 (Thursday and Sunday rest) —
-  // it never stacks on the three lift days, so two rows, not seven.
+  // Back & Hips ran Tue/Sat from 2026-11-10; since 2026-12-02 those are
+  // training days and the back work is Night Back — an evening routine, off
+  // the calendar — so the week carries no rehab rows at all.
   const rehabLines = await page.locator('.cal-week.open .cal-part-btn').count();
   console.log('REHAB LINES IN OPEN WEEK:', rehabLines);
-  expect(rehabLines).toBe(2);
+  expect(rehabLines).toBe(0);
   console.log('ERRORS:', JSON.stringify(errors));
   expect(errors).toEqual([]);
 });
 
-test('tapping the rehab line on a calendar day opens the rehab', async ({ page }) => {
+// 2026-12-02: the back routine opens from the library (Night Back) rather
+// than a calendar row — and starts on its first opener
+test('Night Back opens from the library and starts on the t-spine reach', async ({ page }) => {
   await page.goto('/');
   await dismissOnboarding(page);
   await page.locator('.nav-btn[data-screen="train"]').click();
   await page.locator('#btn-rehab-open').click();
-  await page.locator('.cal-week.open .cal-part-btn').first().click();
+  await page.locator('[data-rehab="night"]').click();
   await page.locator('#sp-start').click();
   await expect(page.locator('#rehab-player')).toHaveClass(/open/);
-  await expect(page.locator('#rp-session-name')).toContainText('BACK & HIPS');
+  await expect(page.locator('#rp-session-name')).toContainText('NIGHT BACK');
   await expect(page.locator('#rp-exname')).toHaveText('T-Spine Reach');
 });
 
