@@ -6,6 +6,7 @@ import {
 } from './program.js';
 import {
   BACK_EXTENSION,
+  BACK_EXTENSION_HOLD,
   bird,
   CORE_CAP,
   CORE_PRIMER,
@@ -969,6 +970,34 @@ const SAT_CAST = [
     { perSide: true, switchSecs: 20 },
   ),
 ];
+// NIGHT BACK'S EXTENSION HOLD (2026-12-08, his ask: "add like a back
+// extension hold aim for 2 mins"). Two minutes of extensor endurance every
+// phase, built toward ONE straight hold: 3 × 40 s, then 2 × 60 s, then a
+// single 2:00 — the minutes stay, the breaks go (the QL plank lesson: a long
+// hold from cold degrades into the low back sagging). Every set still ends
+// at the first rounding (EXT_HOLD's how). A stiff morning serves Saturday's
+// 3 × 20 s; a short night halves the 2:00 to a minute (applyShort).
+// RISK, SAID ONCE: the physio QA kept extension work to one day a week so the
+// extensors recover; nightly holds trade some of that for endurance.
+// ROLLBACK RULE: if stiff mornings climb in the two weeks after this ships,
+// the hold drops back to 3 × 20 s.
+const NIGHT_EXT = [
+  [
+    3,
+    40,
+    'Three holds of 40 s, two minutes in all. Week 5: two of a minute. Week 9: one straight two.',
+  ],
+  [2, 60, 'Two holds of a minute. Week 9: one straight two minutes.'],
+  [
+    1,
+    120,
+    'One straight two minutes. Shaking is fine; the low back rounding ends it.',
+  ],
+].map(([sets, secs, note]) => ({
+  ...BACK_EXTENSION_HOLD(secs, sets),
+  note,
+  amberBlock: BACK_EXTENSION_HOLD(20),
+}));
 const topper = (name) => TOPPERS.find((t) => t.name === name);
 // Sunday's optional WOD — the bear-crawl / raced-carry piece
 // is out (his "regular movements" ask + physio QA); The Porter replaces it
@@ -999,35 +1028,62 @@ export const REHAB_SESSIONS = [
   {
     // NIGHT BACK (2026-12-02, his ask: "break down my rehab … I can easily
     // do it later at night"). The Back & Hips days became training days; the
-    // medicine they carried is this — one fixed floor routine, same order
-    // every time, no gear, for any night (the app aims at four a week and
-    // counts them). Weekly at four nights it is MORE of every opener, hold and
+    // medicine they carried is this — one fixed routine, same order every
+    // time, floor only until v2's bench hold, for any night (the app aims at five a week since
+    // v2 and counts them). Weekly at four nights it is MORE of every opener, hold and
     // fold than the two Back & Hips days gave; Tuesday keeps the Pallof press,
     // Saturday the back extensions, carries and leg raises.
     // Night is the right time for the folds: the discs are at their least
     // hydrated, so the morning rule has nothing to guard.
+    //
+    // V2 (2026-12-08, his ask: "wont this work longer as it is not a
+    // compounded total"). Half right, and the half that was right got
+    // fixed. The stretches DO add up across nights — range of motion
+    // follows weekly stretch time and days a week (Thomas et al. 2018:
+    // ≥5 min a week, ≥5 days) — so the aim went from four nights to FIVE
+    // and the couch stretch back to its standard minute (5 min a side a
+    // week at five nights; 45 s at four was 3). A hold, though, is only as
+    // good as the session it's in: one 30 s set a night was a light hit,
+    // so the core holds went back to TWO sets — Tuesday's old per-session
+    // dose for the side plank and bird dog. And his add: a back extension
+    // hold aiming at two minutes (NIGHT_EXT below). ~16 → ~24 min, and the
+    // bench joins the floor for that one hold.
     id: 'night',
     name: 'Night Back',
-    freq: 'Any night · aim for 4',
+    freq: 'Any night · aim for 5',
     blurb:
-      'The back program at night: t-spine reach, couch stretch, hip rotation holds, hollow hold, side plank, bird dog, this phase’s side-hip move, then the two forward folds. Floor only, same order every time. Nothing here needs recovery — a skipped night costs nothing.',
+      'The back program at night: t-spine reach, couch stretch, hip rotation holds, two rounds of hollow hold, side plank and bird dog, this phase’s side-hip move, a back extension hold on the bench, then the two forward folds. Same order every time. A skipped night costs nothing.',
     blocks: [
       // six slow reaches a side (ten on the old Back & Hips days, twice a
-      // week — at four nights this is more)
+      // week — at five nights this is more)
       { ...OPENERS[0], reps: 6 },
-      { ...COUCH, holdSecs: 45 },
+      // the standard minute a side again (v2): 45 s × 4 nights was 3 min a
+      // week, under the ~5 the stretching research asks for
+      COUCH,
       // both positions: ankle up, then knee up too
       OPENERS[2],
-      hollow(1, 30, null, CORE_CAP('mcgill-curlup')),
+      // TWO sets each (v2): one 30 s hold a night was too light a session
+      hollow(2, 30, null, CORE_CAP('mcgill-curlup', { repScheme: [4, 3] })),
       // the side plank progresses by phase, like Tuesday's used to (review)
-      side(1, 30, { 2: 40, 3: 45 }),
-      bird(1, 30, null),
+      side(2, 30, { 2: 40, 3: 45 }),
+      bird(2, 30, null),
       // the side-hip move, one per PHASE (round-3 physio QA: a weekly
       // rotation met each move too few times to learn it) — side-lying
       // abduction, then the QL plank, then the hip airplane
       {
         cast: true,
-        rotate: Array.from({ length: 12 }, (_, w) => SAT_CAST[Math.floor(w / 4) % 3]),
+        rotate: Array.from(
+          { length: 12 },
+          (_, w) => SAT_CAST[Math.floor(w / 4) % 3],
+        ),
+      },
+      // the extension hold BEFORE the folds: held flexion never comes
+      // ahead of extension work (ligament creep — the Back & Hips shape)
+      {
+        rotate: Array.from(
+          { length: 12 },
+          (_, w) => NIGHT_EXT[Math.floor(w / 4)],
+        ),
       },
       ...CLOSERS,
     ],

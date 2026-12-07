@@ -222,7 +222,8 @@ const testName = (id) => BENCHMARK_SESSIONS.find((b) => b.id === id)?.name || id
 const movesOf = (row) =>
   (row.members || []).map((m) => `${m.name}${m.detail ? ` ${m.detail}` : ''}`).join(' · ');
 
-// NIGHT BACK (2026-12-02): the back routine for any night, aim for four. It
+// NIGHT BACK (2026-12-02): the back routine for any night, aim for five (four
+// until 2026-12-08). It
 // is not on the calendar (nothing on it is required), so it prints once, with
 // its one rotating slot — the side-hip move — named per phase.
 const NIGHT = (() => {
@@ -243,7 +244,7 @@ const NIGHT = (() => {
 const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
 const csv = [];
 csv.push(q('KILOS — BLOCK 01 · 12 weeks · Armored V-Taper'));
-csv.push(q(`Starts ${fmtDate(start)} ${start.getFullYear()}. Six training days, Mon–Sat, 30 minutes each at most; Sunday is the REST DAY — a walk. Night Back (~${NIGHT.mins} min) any night, aim for 4: ${NIGHT.moves}. Three sets, never more.`));
+csv.push(q(`Starts ${fmtDate(start)} ${start.getFullYear()}. Six training days, Mon–Sat, 30 minutes each at most; Sunday is the REST DAY — a walk. Night Back (~${NIGHT.mins} min) any night, aim for 5: ${NIGHT.moves}. Three sets, never more.`));
 csv.push('');
 csv.push(['Week', 'Phase', 'Day', 'Date', 'Session', 'Part A — quality', 'Part B — the piece', 'Min', 'Test'].map(q).join(','));
 for (const wk of weeks) {
@@ -353,7 +354,7 @@ const html = `<!doctype html>
 <h1>Kilos · Block 01</h1>
 <p class="sub"><strong>12 weeks · “Armored V-Taper”.</strong> ${fmtDate(start)} ${start.getFullYear()} → ${fmtDate(new Date(start.getTime() + 83 * 864e5))}.</p>
 <p class="sub"><strong>Six days, thirty minutes.</strong> Monday to Saturday, every day the same shape: <strong>warm-up → strength → the main piece → the finish</strong>. Gassed? The finish is the block to skip — the day still counts. <strong>Sunday rests</strong> — a walk. <strong>Saturday is the skip day</strong>: busy, do it Sunday; miss both and the week still hits every target but forearms. No exercise runs more than three sets.</p>
-<p class="sub"><strong>Night Back · any night · aim for 4 · ~${NIGHT.mins} min.</strong> ${NIGHT.moves}. Floor only, same order every time; Home counts the week's nights.</p>
+<p class="sub"><strong>Night Back · any night · aim for 5 · ~${NIGHT.mins} min.</strong> ${NIGHT.moves}. The floor plus the bench for the extension hold, same order every time; Home counts the week's nights.</p>
 <p class="legend" style="margin-top:10px">
 <span><i class="tag" style="position:static">A</i> the rehab days — positional holds, no clock pressure</span>
 <span><i class="tag tagb" style="position:static">B</i> on the clock — read top to bottom, it is one running session</span>

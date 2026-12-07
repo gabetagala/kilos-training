@@ -2348,7 +2348,7 @@ export const getProgramSession = (id) =>
 // are I can easily do this every day"). Every day is 30 minutes at most, in
 // the CrossFit shape he asked for — warm-up, strength, main piece, finish —
 // and the Back & Hips days became training days, their medicine moved to
-// Night Back (rehab.js), a fixed floor routine for any night, aimed at four:
+// Night Back (rehab.js), a fixed routine for any night, aimed at five (four until 2026-12-08):
 //
 //   Mon pull + hinge · Tue dips & arms · Wed legs · Thu back & shoulders ·
 //   Fri press + legs · Sat suicides & carries · SUN REST
