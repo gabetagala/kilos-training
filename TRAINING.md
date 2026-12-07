@@ -85,8 +85,8 @@
 > **Current week (2026-12-02):** Mon pull + hinge · Tue dips & arms · Wed
 > legs · Thu back & shoulders · Fri press + legs · Sat suicides & carries
 > (**the skip day**: busy, do it Sunday) · **Sun rest** (walk). Every day 30
-> minutes at most; Night Back (~17 min)
-> any night, aim for 4. No exercise above three sets. Each day keeps its
+> minutes at most; Night Back (~24 min)
+> any night, aim for 5. No exercise above three sets. Each day keeps its
 > main lift; everything after it is one of four pieces, so no day repeats
 > inside a month. The table below is the
 > original 2026-07 design, kept for its rationale — see

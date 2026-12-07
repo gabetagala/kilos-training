@@ -211,7 +211,7 @@ export const HYPERTROPHY_EXEMPT = new Set(['sunday']);
 // 'sunday' joined 2026-11-10: the easy back session moved to Thursday, a rest
 // day, as an opt-in — the week's numbers never lean on it.
 // 'night' joined 2026-12-02: Night Back is the evening's medicine, any night,
-// aimed at four — the week's numbers are proven without it.
+// aimed at five — the week's numbers are proven without it.
 export const OPTIONAL_SESSIONS = new Set([
   'wod',
   'open-up',

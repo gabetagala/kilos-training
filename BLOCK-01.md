@@ -84,11 +84,14 @@
 >   2026-11-10. **Rollback rule:** Thursday or Saturday skipped two weeks
 >   running, or the anchors stall twice in a row → Thursday rests again.
 >   (Saturday left this rule the same day: it became the skip day.)
-> - **Night Back** (`rehab.js`, ~17 min, any night, aim for 4, counted on
->   Home): t-spine reach, couch stretch, both hip-rotation holds, hollow
->   hold, side plank, bird dog, the side-hip move (one per phase), the two
->   folds. At four nights it is more of every piece than the two Back & Hips
->   days gave. Tuesday keeps the Pallof press; Saturday keeps the core
+> - **Night Back** (`rehab.js`, ~24 min, any night, aim for 5, counted on
+>   Home and under today's card on the program page): t-spine reach, couch
+>   stretch (60 s a side), both hip-rotation holds, two sets each of hollow
+>   hold, side plank and bird dog, the side-hip move (one per phase), a back
+>   extension hold on the bench (2 min: 3 × 40 s → 2 × 60 s → one 2:00 by
+>   phase), the two folds. V2 on 2026-12-08: stretches add up across nights
+>   (≥5 min a week over ≥5 days), holds need a real dose each night. At five
+>   nights it is more of every piece than the two Back & Hips days gave. Tuesday keeps the Pallof press; Saturday keeps the core
 >   primer, back extensions, carries and leg raises. Night is the right time
 >   for the folds — the morning rule has nothing to guard.
 > - **Swaps (same muscles, moving):** DB split squat → weighted box

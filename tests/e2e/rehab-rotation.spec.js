@@ -13,6 +13,27 @@ async function openRehabPage(page) {
   await page.locator('#btn-rehab-open').click();
 }
 
+// NIGHT BACK UNDER TODAY (2026-12-08, his report: "I dont see it on my
+// phone"): Home offers it only once the day's training is done, and the
+// program page kept it under the 12-week calendar. Now it sits right under
+// today's card, with the week's count, until tonight's is done.
+test('Night Back sits under today\'s card on the program page', async ({ page }) => {
+  await page.goto('/');
+  await dismissOnboarding(page);
+  await openRehabPage(page);
+  const night = page.locator('#rh-night-btn');
+  await expect(night).toBeVisible();
+  await expect(night).toContainText('Tonight · Night Back');
+  await expect(night.locator('.rhs-meta')).toContainText('0 OF 5 THIS WEEK');
+  // above the calendar, not under it
+  const nightY = (await night.boundingBox()).y;
+  const calY = (await page.locator('#block-calendar').boundingBox()).y;
+  expect(nightY).toBeLessThan(calY);
+  // it opens the routine's preview
+  await night.click();
+  await expect(page.locator('body')).toContainText('Night Back');
+});
+
 test('the daily session is the distillate + finisher + core cap', async ({
   page,
 }) => {
@@ -23,7 +44,7 @@ test('the daily session is the distillate + finisher + core cap', async ({
   // (+ Night Back since 2026-12-02 — the evening back routine, first card)
   await expect(page.locator('#rehab-session-list .rhs-card')).toHaveCount(6);
   const night = page.locator('#rehab-session-list [data-rehab="night"]');
-  await expect(night.locator('.rhs-meta')).toContainText('ANY NIGHT · AIM FOR 4 · 9 MOVES');
+  await expect(night.locator('.rhs-meta')).toContainText('ANY NIGHT · AIM FOR 5 · 10 MOVES');
   const card = page.locator('#rehab-session-list [data-rehab="daily"]');
   // 9 blocks; the calendar picks the variant, and no A–H letter is printed
   await expect(card.locator('.rhs-meta')).toContainText('9 MOVES');

@@ -160,7 +160,7 @@ const EXT_HOLD = {
   cue: 'Hips on the bench end, ankles pinned, lift to straight and STAY there — glutes tight, ribs down, breathe. Never past straight.',
   how: 'No reps — hold level with the floor for the clock. Shaking is fine; the low back rounding ends the set.',
 };
-const BACK_EXTENSION_HOLD = (holdSecs, sets = 3) => ({
+export const BACK_EXTENSION_HOLD = (holdSecs, sets = 3) => ({
   ex: 'back-extension',
   mode: 'hold',
   sets,

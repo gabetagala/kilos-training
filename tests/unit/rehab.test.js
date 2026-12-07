@@ -63,7 +63,10 @@ describe('rehab program data', () => {
   // routine — openers, the three core holds, the phase's side-hip move, the
   // two folds last. Optional (never on the calendar), so the week's volume
   // is proven without it.
-  it('Night Back: openers → core holds → the phase\'s side-hip move → folds', () => {
+  // V2 (2026-12-08, his ask): two sets of each core hold, the couch stretch
+  // back to a minute, and a back extension hold aiming at two minutes —
+  // before the folds, never after.
+  it('Night Back: openers → core holds → side-hip move → extension hold → folds', () => {
     const night = getRehabSession('night');
     expect(night.name).toBe('Night Back');
     expect(OPTIONAL_SESSIONS.has('night')).toBe(true);
@@ -81,21 +84,38 @@ describe('rehab program data', () => {
         'bird-dog',
         // one per PHASE, four weeks each (round-3 physio QA)
         SIDE_HIP[Math.floor(v / 4)],
+        'back-extension',
         'elephant-walk',
         'seated-good-morning',
       ]);
       // the folds close it — nothing after held flexion
       expect(sessionBlocks(night, v).slice(-2).every((b) => b.fold), `v${v}`).toBe(true);
     }
-    // floor only: no barbell, no DB, no cable, no band, no bench work
+    // bodyweight only: nothing loaded, nothing to log (the bench holds the
+    // extension, it adds no weight)
     const q = buildStepQueue(night, {}, 0);
     expect(q.some((st) => st.logWeight)).toBe(false);
-    // short enough to do at night: 16–17 minutes in every phase
+    // the player phases the session by block week: v0 phase 1, v4 2, v8 3
+    const at = (v) => applyPhase(night, Math.floor(v / 4) + 1);
+    const blk = (v, ex) => sessionBlocks(at(v), v).find((b) => b.ex === ex);
     for (const v of [0, 4, 8]) {
-      const mins = estimateSessionMins(night, v);
-      expect(mins, `v${v}`).toBeGreaterThanOrEqual(15);
-      expect(mins, `v${v}`).toBeLessThanOrEqual(18);
+      // two sets of each core hold; the couch stretch a minute a side
+      for (const ex of ['hollow-hold', 'side-plank', 'bird-dog']) {
+        expect(blk(v, ex).sets, `v${v} ${ex}`).toBe(2);
+      }
+      expect(blk(v, 'couch-stretch').holdSecs).toBe(60);
+      // the extension hold: two minutes every phase, fewer breaks each phase
+      const ext = blk(v, 'back-extension');
+      expect(ext.mode).toBe('hold');
+      expect(ext.sets * ext.holdSecs, `v${v}`).toBe(120);
+      // still short enough for a night: about 23 minutes
+      const mins = estimateSessionMins(at(v), v);
+      expect(mins, `v${v}`).toBeGreaterThanOrEqual(20);
+      expect(mins, `v${v}`).toBeLessThanOrEqual(25);
     }
+    expect([0, 4, 8].map((v) => blk(v, 'back-extension').sets)).toEqual([3, 2, 1]);
+    // the side plank still steps by phase: 30 → 40 → 45 s
+    expect([0, 4, 8].map((v) => blk(v, 'side-plank').holdSecs)).toEqual([30, 40, 45]);
   });
 
   // THE BACK & HIPS SHAPE (2026-10-10, physio + coach QA): OPEN → BRACE →
@@ -111,7 +131,7 @@ describe('rehab program data', () => {
   // Night Back leads the list (its own test below)
   it('is Back & Hips: openers → core holds → back extension → the day → folds', () => {
     expect(REHAB_SESSIONS.map((s) => s.id)).toEqual([
-      'night', // Night Back — any night, aim for four (2026-12-02)
+      'night', // Night Back — any night, aim for five (four until 2026-12-08)
       'daily',
       'sunday', // Easy Back — Thursday's optional (2026-11-10; was Sunday's rest day)
       'wod', // Sunday's old mini-WOD column, opt-in

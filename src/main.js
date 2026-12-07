@@ -549,7 +549,11 @@ document.getElementById('prc-share').addEventListener('click', () => {
       cfRoundsCompleted:
         activeWorkout.type === 'amrap' ? cfRoundsCompleted : cfCurrentRound,
       duration: dur,
-      streak: currentStreak(get('workoutHistory') || [], undefined, REST_WEEKDAYS),
+      streak: currentStreak(
+        get('workoutHistory') || [],
+        undefined,
+        REST_WEEKDAYS,
+      ),
     });
     currentShareStyle = get('kilos-share-style') || 'editorial';
     currentShareColor = get('kilos-share-color') || '#FFFFFF';
@@ -1087,7 +1091,10 @@ function updateStreak() {
   const streak = currentStreak(history, undefined, REST_WEEKDAYS);
   // High-water mark: persist so a record survives history pruning and the
   // 90-day look-back cap once it's been earned.
-  const best = Math.max(get('bestStreak') || 0, longestStreak(history, REST_WEEKDAYS));
+  const best = Math.max(
+    get('bestStreak') || 0,
+    longestStreak(history, REST_WEEKDAYS),
+  );
   set('bestStreak', best);
 
   const chip = document.getElementById('streak-count');
@@ -2666,8 +2673,7 @@ function earnedLadders(session, week) {
   const gate = (m, b) => {
     if (!m?.weekReps && !m?.ladderCap) return m;
     const name = GUIDED_EXERCISES[m.ex]?.name;
-    const done =
-      name && lastOnThisDay(name, b?.cluster ? CLUSTER_MIN_LOGS : 1);
+    const done = name && lastOnThisDay(name, b?.cluster ? CLUSTER_MIN_LOGS : 1);
     // the pack phase: Monday's anchor, week 9 on
     if (m.pack && week >= m.pack.from) {
       const { top, restart } = m.pack;
@@ -4123,10 +4129,12 @@ document.getElementById('rp-swap').addEventListener('click', () => {
     .join('');
   // the rain swap says so, so nobody wonders why next week is back to runs
   if (GUIDED_EXERCISES[step.baseEx]?.swapToday) {
-    document.getElementById('rp-swap-list').insertAdjacentHTML(
-      'beforeend',
-      '<div class="rps-note">Today only — next time it’s back to the plan.</div>',
-    );
+    document
+      .getElementById('rp-swap-list')
+      .insertAdjacentHTML(
+        'beforeend',
+        '<div class="rps-note">Today only — next time it’s back to the plan.</div>',
+      );
   }
   document.getElementById('rp-swap-sheet').classList.add('open');
   document.querySelectorAll('#rp-swap-list .rps-opt').forEach((btn) => {
@@ -6239,11 +6247,7 @@ function spRenderBack() {
     (b) => b.conditioning && !b.ballistic,
   );
   // what a short night takes off THIS day: the jumps or the suicides
-  const explosive = hasPower
-    ? powerName
-    : ids.has('sprint')
-      ? 'sprints'
-      : '';
+  const explosive = hasPower ? powerName : ids.has('sprint') ? 'sprints' : '';
   const amberChanges = [
     hasPower && `no ${powerName}`,
     ids.has('rdl') && 'the RDL becomes a glute bridge',
@@ -6411,10 +6415,34 @@ function renderRehabToday() {
   const done = plan.filter((i) => i.done);
   const undone = plan.filter((i) => !i.done);
   const next = undone.find((i) => i.sessionId);
+  // NIGHT BACK sits under today's card (2026-12-08) — every day, until
+  // tonight's is done; before, it hid under the whole 12-week calendar
+  const nb = nightBackStatus();
+  const nightHtml =
+    nb && !nb.doneTonight
+      ? `
+    <button class="rhs-card rh-today rh-tonight" id="rh-night-btn">
+      <div class="rhs-top"><div class="rhs-name">Tonight · Night Back</div><div class="rhs-go">→</div></div>
+      <div class="rhs-meta">${nb.count} OF ${NIGHT_BACK_GOAL} THIS WEEK · ~${nb.mins} MIN · ANY TIME TONIGHT</div>
+    </button>`
+      : '';
+  const wireNight = () =>
+    document.getElementById('rh-night-btn')?.addEventListener('click', () => {
+      openSessionPreview(
+        nb.night,
+        null,
+        document.getElementById('rh-night-btn'),
+        null,
+        'TONIGHT',
+      );
+    });
   if (!next) {
-    slot.innerHTML = undone.length
-      ? ''
-      : `<div class="rhs-card rh-today-done"><div class="rhs-top"><div class="rhs-name">Today — all done ✓</div></div></div>`;
+    slot.innerHTML =
+      (undone.length
+        ? ''
+        : `<div class="rhs-card rh-today-done"><div class="rhs-top"><div class="rhs-name">Today — all done ✓</div></div></div>`) +
+      nightHtml;
+    wireNight();
     return;
   }
   const session = getGuidedSession(next.sessionId);
@@ -6425,7 +6453,8 @@ function renderRehabToday() {
     <button class="rhs-card rh-today" id="rh-today-btn">
       <div class="rhs-top"><div class="rhs-name">${next.optional ? 'Optional' : 'Today'} · ${next.label}</div><div class="rhs-go">→</div></div>
       <div class="rhs-meta">${doneStr}~${estimateSessionMins(session, rehabVariantIdx(session.id))} MIN · START NOW</div>
-    </button>`;
+    </button>${nightHtml}`;
+  wireNight();
   document.getElementById('rh-today-btn').addEventListener('click', () => {
     openSessionPreview(
       session,
@@ -7145,8 +7174,32 @@ function fitLineFont(el, maxPx, minPx) {
   }
 }
 
-// Night Back's weekly aim (2026-12-02): four nights. More are free.
-const NIGHT_BACK_GOAL = 4;
+// Night Back's weekly aim: five nights since 2026-12-08 (four before) — the
+// stretching research's ≥5 days a week. More are free.
+const NIGHT_BACK_GOAL = 5;
+
+// This week's Night Back nights (Mon-start), whether tonight's is done, and
+// its length — one reading for Home's card and the program page's (2026-12-08:
+// it only showed on Home after the day's training, and the program page kept
+// it under the 12-week calendar, so on a training day he couldn't find it).
+function nightBackStatus() {
+  const night = getGuidedSession('night');
+  if (!night) return null;
+  const monday = new Date();
+  monday.setHours(0, 0, 0, 0);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const nights = new Set(
+    (get('workoutHistory') || [])
+      .filter((h) => h.rehabId === 'night' && new Date(h.date) >= monday)
+      .map((h) => dateKey(new Date(h.date))),
+  );
+  return {
+    night,
+    count: Math.min(nights.size, NIGHT_BACK_GOAL),
+    doneTonight: nights.has(dateKey(new Date())),
+    mins: estimateSessionMins(night, rehabVariantIdx(night.id)),
+  };
+}
 
 function renderTodayCard() {
   const card = document.getElementById('today-card');
@@ -7187,24 +7240,16 @@ function renderTodayCard() {
     // Sunday, after the walk — Home offers the back routine with the week's
     // count, so a run of skipped nights shows instead of quietly fading out
     // (the way Saturdays did in November). Done tonight → the card goes.
-    const night = getGuidedSession('night');
-    const monday = new Date();
-    monday.setHours(0, 0, 0, 0);
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-    const nights = new Set(
-      history
-        .filter((h) => h.rehabId === 'night' && new Date(h.date) >= monday)
-        .map((h) => dateKey(new Date(h.date))),
-    );
-    if (!night || nights.has(dateKey(new Date()))) {
+    const nb = nightBackStatus();
+    if (!nb || nb.doneTonight) {
       card.style.display = 'none'; // everything done — recovery card can speak
       return;
     }
-    const nightMins = estimateSessionMins(night, rehabVariantIdx(night.id));
+    const { night } = nb;
     card.style.display = '';
     card.innerHTML = `
       <span class="tl-text">NIGHT BACK</span>
-      <span class="tl-sub">${Math.min(nights.size, NIGHT_BACK_GOAL)} OF ${NIGHT_BACK_GOAL} THIS WEEK · ~${nightMins} MIN · ANY TIME TONIGHT</span>
+      <span class="tl-sub">${nb.count} OF ${NIGHT_BACK_GOAL} THIS WEEK · ~${nb.mins} MIN · ANY TIME TONIGHT</span>
       <span class="tl-arrow">→</span>`;
     fitLineFont(card.querySelector('.tl-text'), isLaptop() ? 104 : 82, 32);
     // no comeback advice on the night routine — it is never the day's ask
@@ -7212,9 +7257,7 @@ function renderTodayCard() {
     return;
   }
   const first =
-    due.find((i) => i.sessionId) ||
-    undone.find((i) => i.sessionId) ||
-    due[0];
+    due.find((i) => i.sessionId) || undone.find((i) => i.sessionId) || due[0];
   const session = first.sessionId ? getGuidedSession(first.sessionId) : null;
   const variant = session ? rehabVariantIdx(session.id) : 0;
   const mins = session
@@ -9627,7 +9670,11 @@ function showWorkoutSummary(workout, duration, entry) {
 
   // Streak — the reward moment. The finished session is already in history,
   // so this reflects the extended chain.
-  const streak = currentStreak(get('workoutHistory') || [], undefined, REST_WEEKDAYS);
+  const streak = currentStreak(
+    get('workoutHistory') || [],
+    undefined,
+    REST_WEEKDAYS,
+  );
   const eyebrowEl = document.getElementById('wsum-eyebrow');
   const flared = rhFlaredRecently();
   if (eyebrowEl) {
@@ -9831,7 +9878,11 @@ function showShareCard(workout, duration, entry) {
     workout,
     cfRoundsCompleted: cfRounds,
     duration,
-    streak: currentStreak(get('workoutHistory') || [], undefined, REST_WEEKDAYS),
+    streak: currentStreak(
+      get('workoutHistory') || [],
+      undefined,
+      REST_WEEKDAYS,
+    ),
   });
   currentShareStyle = get('kilos-share-style') || 'editorial';
   currentShareColor = get('kilos-share-color') || '#FFFFFF';
