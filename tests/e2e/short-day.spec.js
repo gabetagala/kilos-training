@@ -33,8 +33,11 @@ test('the preview redraws to the short day, and Start runs what is shown', async
   await openProgram(page);
   await page.locator('[data-d40="d40-a1"]').click();
 
+  // every training day is 30 minutes at most since 2026-12-02 — the short
+  // day still has to be a real step down from that
   const full = await mins(page);
-  expect(full).toBeGreaterThan(30);
+  expect(full).toBeGreaterThanOrEqual(25);
+  expect(full).toBeLessThanOrEqual(30);
   await expect(page.locator('#sp-dose')).toBeVisible();
 
   await page.locator('#sp-dose-short').click();

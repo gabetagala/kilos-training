@@ -1096,7 +1096,9 @@ export const REHAB_SESSIONS = [
     // became the sprints. 2026-11-10: Thursday left — it is a rest day now.
     id: 'daily',
     name: 'Back & Hips',
-    freq: 'Tue · Sat',
+    // Tue and Sat are training days since 2026-12-02 — the card said
+    // "Tue · Sat" a week after it left the calendar (2026-12-08)
+    freq: 'Optional · the full version',
     blurb:
       'Open up, brace, then work: hip and thoracic openers, the core holds (hollow hold, side plank, bird dog), then Tuesday’s arms, laterals and leg raises, or Saturday’s sprints, back extensions, carries and leg raises, and the two forward folds last of all. Up less than an hour? The morning check skips the folds.',
     blocks: [
@@ -1220,7 +1222,9 @@ export const REHAB_SESSIONS = [
     // renamed from 'Rest Day': on a rest day, "optional: rest day" read as
     // nonsense — this is the easy back session the rest day can hold
     name: 'Easy Back',
-    freq: 'Thu · optional',
+    // Thursday trains since 2026-12-02 (Back & Shoulders), so the card no
+    // longer names a day (2026-12-08)
+    freq: 'Optional · holds only',
     blurb:
       'Only if your back wants it: openers, one set of each core hold, the Pallof press, one easy extra and the forward folds. No lifting, no back extensions, no clock, no score. The walk is the day — skipping this costs nothing.',
     blocks: [

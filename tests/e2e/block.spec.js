@@ -293,6 +293,9 @@ test('week 4 is the engine week — high knees close every round', async ({ page
 test('Monday\'s week-3 piece never runs for time — Clap & Row, a six-minute EMOM', async ({ page }) => {
   await openProgram(page, { startWeeksAgo: 2 }); // week 3
   await page.locator('[data-d40="d40-a1"]').click();
+  // a Good morning: an unchecked one drops the clap push-ups (ballistic),
+  // which leaves a three-minute row
+  await page.locator('#sp-backcheck [data-back="good"]').click();
   await page.locator('#sp-start').click();
   for (let i = 0; i < 60; i++) {
     const head = (await page.locator('#rp-session-name').textContent()) || '';
@@ -301,7 +304,8 @@ test('Monday\'s week-3 piece never runs for time — Clap & Row, a six-minute EM
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(60);
   }
-  await expect(page.locator('#rp-session-name')).toHaveText('CLAP & ROW');
+  // the header names the piece and its wall clock (2026-10-11)
+  await expect(page.locator('#rp-session-name')).toHaveText('CLAP & ROW · EMOM 6');
   await expect(page.locator('#rp-meta')).toContainText('MIN 1 OF 6 · ROUND 1 OF 3');
   await expect(page.locator('#rp-meta')).not.toContainText('FOR TIME');
   await page.locator('#rp-overview-btn').click();
@@ -357,11 +361,12 @@ test('a superset set shows a same-week-type target and confirms its reps', async
   await expect(page.locator('#rp-exname')).toHaveText('Box Step-Up');
   // read against the ordinary week (40 × 8, all hit), not the heavy one —
   // the step-up isn't spine-loaded, so no Good morning is needed for it to
-  // rise (round 3)
+  // rise (round 3). REPS FIRST since 2026-12-02 (progression.js REPS_FIRST):
+  // 8 → 11 a leg before the DBs go up, so the target is one more rep at 40
   await expect(page.locator('#rp-context')).toContainText('LAST 40×8');
-  await expect(page.locator('#rp-context')).toContainText(/TARGET 42\.5\s*(kg|lbs)/);
-  // QA round ★5: the dial pre-fills the TARGET, not last time's weight
-  await expect(page.locator('#rp-w-val')).toHaveText('42.5');
+  await expect(page.locator('#rp-context')).toContainText(/TARGET 40\s*(kg|lbs) × 9/);
+  // QA round ★5: the dial pre-fills the TARGET weight
+  await expect(page.locator('#rp-w-val')).toHaveText('40');
 
   // first tap asks for the reps (nothing logged yet); the second logs them
   const pdSets = () =>
@@ -379,7 +384,7 @@ test('a superset set shows a same-week-type target and confirms its reps', async
   const logged = await pdSets();
   expect(logged).toHaveLength(1);
   expect(logged[0].reps).toBe(8);
-  expect(logged[0].weight).toBe(42.5); // the pre-filled target was what he lifted
+  expect(logged[0].weight).toBe(40); // the pre-filled target was what he lifted
   expect(logged[0].heavy).toBeUndefined();
 });
 
@@ -496,9 +501,10 @@ test('the back check sits on today\'s lift card, and STIFFER serves the lighter 
     'INTO A LEG',
   ]);
   await expect(page.locator('#sp-back-sleep')).toBeVisible();
-  // a lift day has no forward folds, so the morning-rule toggle stays hidden
-  // — and with no stiff history there is no deload offer
-  await expect(page.locator('#sp-back-early')).toBeHidden();
+  // Wednesday has first-hour work since 2026-12-02 (the thruster and burpee
+  // metcon — its own test below), so the morning-rule toggle shows; with no
+  // stiff history there is no deload offer
+  await expect(page.locator('#sp-back-early')).toBeVisible();
   await expect(page.locator('#sp-back-deload')).toBeHidden();
   // not checked in yet (QA round ★2): it asks, Start is the normal Start,
   // and until he answers the metcon sits out. 2026-12-02: Wednesday's power
@@ -529,7 +535,7 @@ test('the back check sits on today\'s lift card, and STIFFER serves the lighter 
   await expect(check.locator('[data-back="stiff"]')).toHaveAttribute('aria-pressed', 'true');
   // QA round: the note lists only what THIS day changes
   await expect(page.locator('#sp-back-note')).toHaveText(
-    'A shorter, lighter day: the front squat a DB split squat.',
+    'A shorter, lighter day: the front squat a DB split squat, the step-ups a glute bridge.',
   );
   // amber: no metcon — the squat swapped to split squats, the superset's
   // step-ups to glute bridges, the empty-bar warm-up to a box squat
@@ -645,7 +651,9 @@ test('a short night on the squat day keeps the squat, drops the metcon', async (
   await expect(list).not.toContainText(/Four|Thrusters|Burpees|Tabata/i); // the week's metcon
   // the squat stays — not swapped, one working set lighter (round 5; build
   // + two since the three-set cap) — and so does the superset
-  await expect(list).toContainText(/THE ANCHOR — E2:30 8 · 3 ROUNDS \(1 TO BUILD\)\s*Front Squat/);
+  // + two since the three-set cap). The label is WALL CLOCK: two working
+  // rounds at 2:30 plus the build round on its own 2:00 = 7 minutes
+  await expect(list).toContainText(/THE ANCHOR — E2:30 7 · 3 ROUNDS \(1 TO BUILD\)\s*Front Squat/);
   // the superset stays, one round lighter on a short night (round 4)
   await expect(list).toContainText('STEP-UP & CURL — SETS · 2 ROUNDS');
   await page.locator('#sp-start').click();
@@ -1515,10 +1523,20 @@ test('UP UNDER 1 HR on a Monday: the RDL becomes a glute bridge', async ({ page 
   await expect(list).toContainText('Romanian Deadlift');
 });
 
-test('UP UNDER 1 HR is hidden on Thursday', async ({ page }) => {
+// Thursday was a rest day with nothing for the morning rule to touch; since
+// 2026-12-02 it is Back & Shoulders, and its hollow hold — the one hold with
+// the low back flattened — eases to the McGill curl-up in the first hour
+test('UP UNDER 1 HR on Thursday eases the hollow hold to the curl-up', async ({ page }) => {
   await openToday(page, new Date(2026, 9, 15, 7, 30));
+  await page.locator('#sp-backcheck [data-back="good"]').click();
   await expect(page.locator('#sp-back-sleep')).toBeVisible();
-  await expect(page.locator('#sp-back-early')).toBeHidden();
+  const list = page.locator('#sp-list');
+  await expect(list).toContainText('Hollow Hold');
+  const early = page.locator('#sp-back-early');
+  await expect(early).toBeVisible();
+  await early.click();
+  await expect(list).not.toContainText('Hollow Hold');
+  await expect(list).toContainText('McGill Curl-Up');
 });
 
 // 2026-12-02: the thruster and the burpee (his call) never run in the first
@@ -1629,9 +1647,11 @@ test('Saturday runs its suicides after the core primer, and amber drops them', a
   await expect(list).toContainText('SUICIDES —');
   await page.locator('#sp-start').click();
   await expect(page.locator('#rehab-player')).toHaveClass(/open/);
+  // past the GET SET step to the first build round
   for (let i = 0; i < 80; i++) {
     const head = (await page.locator('#rp-session-name').textContent()) || '';
-    if (/^SUICIDES/.test(head) && (await page.locator('#rp-exname').textContent()) === 'Suicides') break;
+    const meta = (await page.locator('#rp-meta').textContent()) || '';
+    if (/^SUICIDES/.test(head) && /WARM-UP 1 OF/.test(meta)) break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(40);
   }
@@ -1653,13 +1673,15 @@ test('Saturday runs its suicides after the core primer, and amber drops them', a
   await expect(page.locator('#rp-cue')).toContainText('Effort ~70%');
   // nothing to weigh on a run
   await expect(page.locator('#rp-lift .rp-weight-row')).toBeHidden();
-  // no score prompt at the end of it — the next step is the back extension
+  // no score prompt at the end of it — the next step is the carries (they
+  // come before the back extensions since 2026-12-02: every carry starts
+  // with a pickup, and a pickup wants fresh extensors)
   for (let i = 0; i < 8; i++) {
     if ((await page.locator('#rp-exname').textContent()) !== 'Suicides') break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(40);
   }
-  await expect(page.locator('#rp-exname')).toHaveText('Back Extension');
+  await expect(page.locator('#rp-exname')).toHaveText('Farmer Carry');
   await expect(page.locator('#bm-score')).not.toHaveClass(/open/);
 });
 
@@ -1704,35 +1726,41 @@ test('a stiff Saturday has no suicides', async ({ page }) => {
 // flag logged, never "eased". 2026-12-02: Monday's pieces run on clocks
 // already, so the EMOM day reshapes Wednesday's and Friday's SETS — read on
 // week 6 Wednesday, where it lands on the step-ups' heavy week.
-test('week 6 Wednesday is the EMOM day — supersets on the minute, reps confirmed', async ({ page }) => {
+// THE FOUR-WEEK LOOP (2026-12-02) retired the EMOM day: Wednesday serves a
+// different piece each week of the month — Step-Up & Curl, Lunge & Curl, the
+// Step-Up EMOM, the heavy week. Week 3 is the EMOM: the stations run on the
+// clock (90 s a step-up minute, 1:45 for the curl), and a working minute
+// still confirms its reps before they enter history.
+test('week 3 Wednesday is the Step-Up EMOM — stations on the clock, reps confirmed', async ({ page }) => {
   // trained yesterday too, so no week-away easing colours the logged sets
   const m = thisMondayLocal();
   await openProgram(page, {
-    startWeeksAgo: 5,
+    startWeeksAgo: 2,
     history: [
-      { ...begun(new Date(m.getTime() - 35 * 864e5)) },
+      { ...begun(new Date(m.getTime() - 14 * 864e5)) },
       { ...begun(m), date: new Date(Date.now() - 864e5).toISOString() },
     ],
   });
-  await expect(page.locator('.blk-name')).toContainText('WK 6/12');
+  await expect(page.locator('.blk-name')).toContainText('WK 3/12');
   await page.locator('[data-d40="d40-b1"]').click();
+  await page.locator('#sp-backcheck [data-back="good"]').click();
   const list = page.locator('#sp-list');
-  // week 6 is the step-ups' heavy week too — the EMOM day keeps it; the
-  // per-leg minutes run 90 s: 90 + 90 per round, three rounds
-  await expect(list).toContainText('STEP-UP & CURL — EMOM · HEAVY 9 · 3 ROUNDS');
+  // wall clock: three rounds of 90 + 105 s = ~10 minutes
+  await expect(list).toContainText('STEP-UP EMOM — EMOM 10 · 3 ROUNDS');
   await page.locator('#sp-start').click();
   await expect(page.locator('#rehab-player')).toHaveClass(/open/);
   for (let i = 0; i < 80; i++) {
     const name = (await page.locator('#rp-exname').textContent()) || '';
     const head = (await page.locator('#rp-session-name').textContent()) || '';
-    if (name === 'Box Step-Up' && /^STEP-UP/.test(head)) break;
+    const meta = (await page.locator('#rp-meta').textContent()) || '';
+    if (name === 'Box Step-Up' && /^STEP-UP EMOM/.test(head) && /MIN 1 OF 6/.test(meta)) break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(40);
   }
-  await expect(page.locator('#rp-session-name')).toContainText('STEP-UP & CURL · EMOM · HEAVY 9');
-  // a working minute: REPS DONE at the heavy prescription (8/leg × 0.7)
+  await expect(page.locator('#rp-session-name')).toContainText('STEP-UP EMOM · EMOM 10');
+  // a working minute: REPS DONE at the prescription, 8 a leg
   await expect(page.locator('#rp-anchor-reps')).toBeVisible();
-  await expect(page.locator('#rp-ar-val')).toHaveText('6');
+  await expect(page.locator('#rp-ar-val')).toHaveText('8');
   await page.locator('#rp-ar-minus').click();
   await page.locator('#rp-skip').click(); // the minute logs itself on the way past
   const sets = await page.evaluate(() =>
@@ -1741,16 +1769,16 @@ test('week 6 Wednesday is the EMOM day — supersets on the minute, reps confirm
     ),
   );
   expect(sets).toHaveLength(1);
-  expect(sets[0].reps).toBe(5);
-  expect(sets[0].heavy).toBe(true);
+  expect(sets[0].reps).toBe(7);
+  expect(sets[0].heavy).toBeUndefined();
   expect(sets[0].eased).toBeUndefined();
 });
 
-test('week 2 Wednesday is not the EMOM day — supersets stay SETS', async ({ page }) => {
+test('week 2 Wednesday is Lunge & Curl, straight sets — no EMOM', async ({ page }) => {
   await openProgram(page, { startWeeksAgo: 1 });
   await page.locator('[data-d40="d40-b1"]').click();
-  await expect(page.locator('#sp-list')).toContainText(/STEP-UP & CURL — (SETS|HEAVY) · 3 ROUNDS/);
-  await expect(page.locator('#sp-list')).not.toContainText('STEP-UP & CURL — EMOM');
+  await expect(page.locator('#sp-list')).toContainText('LUNGE & CURL — SETS · 3 ROUNDS');
+  await expect(page.locator('#sp-list')).not.toContainText('STEP-UP EMOM');
 });
 
 // ★6: the first tap disarms itself after three seconds

@@ -91,6 +91,9 @@ test('a ramp lift day: anchor one set down, piece at two rounds, and a refresh r
   await restart(page);
 
   await page.locator('[data-d40="d40-a1"]').click();
+  // a Good morning, so the ramp shapes the full day (an unchecked one also
+  // drops the ballistic push-ups, which would muddle what the ramp did)
+  await page.locator('#sp-backcheck [data-back="good"]').click();
   await page.locator('#sp-start').click();
   await expect(page.locator('#rehab-player')).toHaveClass(/open/);
   // skip through the anchor into the piece — and stop there: the ramp day
@@ -100,17 +103,21 @@ test('a ramp lift day: anchor one set down, piece at two rounds, and a refresh r
   // set's worth short, three lateral sets) → RDL ramp → Hinge & Calf (3
   // rounds → ONE in ramp 1) → Wings (3 rounds → ONE in ramp 1: ramp 1 is
   // two rounds short). 2026-12-02: the Hinge (the RDL alone, E2:30) and
-  // Wings (row + push-ups) run on clocks, so their metas count minutes
+  // Wings (row + push-ups) run on clocks, so their metas count minutes.
+  // The four-week loop (2026-12-02) picks Monday's piece by the calendar —
+  // Wings, Row & Release, Clap & Row or Wings Ladder — so stop at whichever
+  // one this ramp week serves
+  const PIECE = /WINGS|ROW & RELEASE|CLAP & ROW/;
   const metas = [];
   for (let i = 0; i < 60; i++) {
     const head = (await page.locator('#rp-session-name').textContent()) || '';
     const m = (await page.locator('#rp-meta').textContent()) || '';
     metas.push(m);
-    if (/WINGS/.test(head) && /ROUND 1 OF/.test(m)) break;
+    if (PIECE.test(head) && /ROUND 1 OF/.test(m)) break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(60);
   }
-  await expect(page.locator('#rp-session-name')).toContainText('WINGS');
+  await expect(page.locator('#rp-session-name')).toContainText(PIECE);
   const all = metas.join(' | ');
   console.log('RAMP METAS:', all.slice(0, 600));
   expect(all).toContain('MIN 1 OF 6'); // pull-ups: 6 minutes, not 8
@@ -120,9 +127,9 @@ test('a ramp lift day: anchor one set down, piece at two rounds, and a refresh r
   // the Hinge ramps from three rounds to one — and the RDL keeps its own
   // effort target on the way
   expect(all).toContain('2–3 LEFT · MIN 1 OF 1 · ROUND 1 OF 1');
-  // Wings: one round, not three (the three-set cap, 2026-11-10; ramp 1 is
-  // two rounds short, never below one) — two stations, two minutes
-  expect(metas.at(-1)).toContain('MIN 1 OF 2 · ROUND 1 OF 1');
+  // the piece: one round, not three (the three-set cap, 2026-11-10; ramp 1
+  // is two rounds short, never below one)
+  expect(metas.at(-1)).toContain('ROUND 1 OF 1');
 
   expect(errors).toEqual([]);
 

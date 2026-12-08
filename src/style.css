@@ -5262,6 +5262,11 @@ body {
   flex-direction: column;
   padding: max(52px, env(safe-area-inset-top)) 28px
     max(28px, env(safe-area-inset-bottom));
+  /* it scrolls (2026-12-08): a fixed sheet with no overflow cut the buttons
+     off — on a 5-exercise day at iPhone height, Close, Undo and See History
+     sat below the screen with no way to reach them */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .wsum-overlay.open {
   display: flex;
