@@ -207,11 +207,15 @@ const gapCandidate = (queue, idx, cue) => {
 // Week 2 of the block (start = the Monday before this one): a different
 // rotation than a fresh profile's week 1, which brings the for-time pieces
 // with self-paced stations into the daily session and the Sunday piece.
-const WEEK2_START = (() => {
+// LOCAL date (2026-12-08): toISOString() is UTC, so before 8 am in Manila it
+// named yesterday — a Sunday start — and every scenario ran a week later
+// than it says, depending on the hour the suite ran
+const weekStart = (weeksAgo) => {
   const d = new Date();
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7);
-  return d.toISOString().slice(0, 10);
-})();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * weeksAgo);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const WEEK2_START = weekStart(1);
 
 // The RAMP puts a rest ROUND inside Monday's piece, which never had one —
 // and a rest step is the one place a cue names the NEXT exercise while the
@@ -230,7 +234,10 @@ const SCENARIOS = [
   { name: 'Monday piece — the lateral raise and pull-apart stations', card: ['d40', 'd40-a1'], piece: true, coach: 'minimal' },
   { name: 'Monday piece in a RAMP week (rest rounds)', card: ['d40', 'd40-a1'], piece: true, coach: 'minimal', ramp: true },
   { name: 'daily rehab session, from the first step', card: ['rehab', 'daily'], piece: false, coach: 'minimal' },
-  { name: 'Sunday optional piece (for-time stations)', card: ['rehab', 'wod'], piece: false, coach: 'minimal' },
+  // week 4: the Sunday WOD rotates by block week, and The Century is the
+  // for-time one with self-paced stations (week 2 is The Porter now, a carry
+  // EMOM — the old raced-carry piece left, 2026-10)
+  { name: 'Sunday optional piece (for-time stations)', card: ['rehab', 'wod'], piece: false, coach: 'minimal', weeksAgo: 3 },
   { name: 'EMOM half at the FULL coach level', card: ['d40', 'd40-b1'], piece: true, coach: 'full' },
   { name: 'daily rehab session at the FULL coach level', card: ['rehab', 'daily'], piece: false, coach: 'full' },
 ];
@@ -255,7 +262,12 @@ for (const sc of SCENARIOS) {
           );
         }
       },
-      { start: WEEK2_START, coach: sc.coach, ramp: !!sc.ramp, rampStart: RAMP_START },
+      {
+        start: sc.weeksAgo != null ? weekStart(sc.weeksAgo) : WEEK2_START,
+        coach: sc.coach,
+        ramp: !!sc.ramp,
+        rampStart: RAMP_START,
+      },
     );
     await page.goto('/');
     await dismissOnboarding(page);

@@ -9862,6 +9862,14 @@ document.getElementById('wsum-undo').addEventListener('click', () => {
 });
 document.getElementById('wsum-close').addEventListener('click', () => {
   document.getElementById('workout-summary').classList.remove('open');
+  // Close leaves the finished session (2026-12-08): finishing never left the
+  // active screen, so closing the summary landed on the dead logger — the
+  // session already saved, "Finish session" still on screen, no nav. Back to
+  // where the session started, like the logger's own exit. A guided session
+  // never sat on the active screen, so it stays where it is.
+  if (document.querySelector('.screen.active')?.id === 'active') {
+    exitActiveScreen();
+  }
 });
 
 function showShareCard(workout, duration, entry) {

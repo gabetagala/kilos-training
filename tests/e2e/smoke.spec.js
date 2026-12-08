@@ -63,7 +63,9 @@ test('toggling kg/lbs in profile with no active workout does not error', async (
       await el.click();
     } catch {}
   }
-  await page.locator('#btn-profile').click();
+  // the settings live inline on the Athlete tab since 2026-07-21 (the
+  // profile popup and its #btn-profile were dissolved)
+  await page.locator('.nav-btn[data-screen="history"]').click();
   await page.locator('#prof-unit-toggle').waitFor({ state: 'visible' });
   await page.locator('#prof-unit-toggle').click();
   await page.locator('#prof-unit-toggle').click();

@@ -24,12 +24,13 @@ test('start a workout, log a set, finish, and see the summary', async ({
   const firstRow = page.locator('#set-log-rows .log-row').first();
   await expect(firstRow).toBeVisible();
 
-  // Log the first set: weight × reps, then tap the done check.
+  // Log the first set: weight × reps, then tap the set's SET line — the
+  // row's done toggle since the 2026-07-18 logger (the old .log-done check
+  // is gone; the row itself carries `done`).
   await firstRow.locator('.log-input[data-field="weight"]').fill('60');
   await firstRow.locator('.log-input[data-field="reps"]').fill('5');
-  const done = firstRow.locator('.log-done');
-  await done.click();
-  await expect(done).toHaveClass(/checked/);
+  await firstRow.locator('.log-row-top').click();
+  await expect(firstRow).toHaveClass(/\bdone\b/);
 
   // Finish → confirm → summary.
   await page.locator('#btn-finish').click();

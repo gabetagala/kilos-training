@@ -40,26 +40,27 @@ test('the daily session is the distillate + finisher + core cap', async ({
   await page.goto('/');
   await dismissOnboarding(page);
   await openRehabPage(page);
-  // daily + the 10-min reset + open-up + the Sunday engine + power primer
-  // (+ Night Back since 2026-12-02 — the evening back routine, first card)
-  await expect(page.locator('#rehab-session-list .rhs-card')).toHaveCount(6);
+  // every back session in the library: Night Back (first), Back & Hips,
+  // Easy Back, the Sunday WOD, the 10-min reset, open-up, the engine and the
+  // power primer
+  await expect(page.locator('#rehab-session-list .rhs-card')).toHaveCount(8);
   const night = page.locator('#rehab-session-list [data-rehab="night"]');
   await expect(night.locator('.rhs-meta')).toContainText('ANY NIGHT · AIM FOR 5 · 10 MOVES');
   const card = page.locator('#rehab-session-list [data-rehab="daily"]');
-  // 9 blocks; the calendar picks the variant, and no A–H letter is printed
-  await expect(card.locator('.rhs-meta')).toContainText('9 MOVES');
+  // the calendar picks the variant — 11 blocks on its Tuesday shape, 14 on
+  // its Saturday one (the next test) — and no A–H letter is printed
+  await expect(card.locator('.rhs-meta')).toContainText(/\b(11|14) MOVES/);
   await expect(card.locator('.rhs-meta')).not.toContainText('DAY ');
   await card.click();
   await page.locator('#sp-start').click();
   await expect(page.locator('#rehab-player')).toHaveClass(/open/);
   await expect(page.locator('#rp-exname')).toHaveText('T-Spine Reach');
   await page.locator('#rp-overview-btn').click();
-  // his favorites are fixed daily; a finisher and the core cap close it
+  // his favorites are fixed; the folds close it, and the day's own piece
+  // sits before them — Tuesday's Arms & Delts or Saturday's sprints
   await expect(page.locator('#rpo-list')).toContainText('Elephant Walk');
   await expect(page.locator('#rpo-list')).toContainText('Seated Good Morning');
-  await expect(page.locator('#rpo-list')).toContainText(
-    /(The (Pump|Arm Farm|Redline|Classic|Downhill|Popeye|Porter|Sprint|Chase|Complex|Test|Climb|Century)|Death by (Step-Ups|Curls)|Crawl & Haul)/,
-  );
+  await expect(page.locator('#rpo-list')).toContainText(/Arms & Delts|Sprints/);
 });
 
 test('the rotation is calendar-pinned — completed runs do not flip it', async ({
