@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/keepalive",
+      "schedule": "0 20 * * *"
+    }
+  ],
   "redirects": [],
   "rewrites": [
     {
@@ -42,7 +48,7 @@
       "destination": "/tomato/index.html"
     },
     {
-      "source": "/((?!coach-cilyn|hotmum|tayo|tools|tomato).*)",
+      "source": "/((?!api/|coach-cilyn|hotmum|tayo|tools|tomato).*)",
       "destination": "/index.html"
     }
   ]
