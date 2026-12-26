@@ -475,6 +475,25 @@ export const ART_MANIFEST = {
     b: 'top of the push-up, arms locked, body in one straight plank line from heels to head',
     important: 'the body stays one straight line — no sagging hips, no piked hips',
   },
+  // the athletic swaps (2026-12-26)
+  'single-leg-box-squat': {
+    scene: 'a single-leg squat to a high plyo box in a home garage gym, no weights, side view',
+    a: 'standing tall on one leg in front of the box, other foot just off the floor, arms reaching forward',
+    b: 'sitting back on one leg until the hips lightly touch the high box, chest tall, back flat, arms forward',
+    important: 'the back stays flat — never rounded, and the thigh stays above parallel',
+  },
+  'pike-pushup': {
+    scene: 'a pike push-up on a gym floor, no equipment, side view',
+    a: 'hips high in an upside-down V, hands and feet on the floor, knees slightly bent, back flat, arms straight',
+    b: 'same high hips, elbows bent, top of the head just above the floor in front of the hands',
+    important: 'the back is flat, never rounded; the hips stay high',
+  },
+  'archer-pushup': {
+    scene: 'an archer push-up on a gym floor, no equipment, front view',
+    a: 'top of a wide push-up, both arms straight, body one straight plank',
+    b: 'lowered toward one hand with that elbow bent, the other arm straight out to the side, body one straight plank',
+    important: 'the hips stay level and square to the floor',
+  },
   'curl-to-press': {
     scene: 'a standing dumbbell curl to press in a home garage gym, side view',
     a: 'standing tall, both dumbbells curled up to the shoulders with palms facing him, elbows in front, ribs down',

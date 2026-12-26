@@ -767,7 +767,7 @@ const TOPPERS = [
 // (constantly varied, like the rest of his week); Flying — the highest
 // hamstring demand — waits for phase 2. Progression is INTENSITY first
 // (~80% → ~90% → ~95%, never all-out) plus one rep from phase 2. `ballistic`
-// + `finisher`: a stiff, short-night, short or ramp morning skips it.
+// + `finisher`: a stiff, short-night or short morning skips it.
 // No room to run → high knees in place, same seconds.
 const SPRINT_FORMATS = [
   // name, sprints, seconds, clock, note
@@ -1129,7 +1129,7 @@ export const REHAB_SESSIONS = [
         }),
       },
       { rotate: byDay({ 2: BACK_EXTENSION }) },
-      // `cast` and `finisher` are what a SHORT / AMBER / RAMP day drops
+      // `cast` and `finisher` are what a SHORT / AMBER day drops
       // first. `pump` marks the volume a TIRED day keeps (Tuesday's arms);
       // the carry and the sprints are not pumps, so a tired Saturday loses
       // them.

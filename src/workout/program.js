@@ -679,7 +679,7 @@ export const PROGRAM_EXERCISES = {
   // first, and his answer was "do real ones" — so they are in, on the terms
   // every risky lift here already runs on: light DBs, five reps on an EMOM
   // (never for time, never an AMRAP — OPEN_PACE_BANNED), Good mornings only
-  // (Wednesday's metcon slot is a finisher: amber, tired, short, ramp and
+  // (Wednesday's metcon slot is a finisher: amber, tired, short and
   // unchecked mornings all drop it), never in the first waking hour
   // (`morning` on the slot), once a month each in the rotating pool. The
   // rollback is the program's own rule 7: two flare-ups on one → its listed
@@ -785,6 +785,58 @@ export const PROGRAM_EXERCISES = {
     cue: 'Athletic stance, chest up. Shuffle 5 m, touch the line with your hand by bending the KNEES, shuffle back. Feet never cross.',
     why: 'Side-to-side engine work on your feet — the plane the rest of the week barely trains, with an upright back.',
     yt: 'lateral shuffle drill',
+  },
+
+  // ── THE ATHLETIC SWAPS (2026-12-26, his ask: "really good bodyweight … I
+  // wanna be athletic … but be buff"). Harder bodyweight for work the week
+  // already had: no added sets, no added minutes, no new gear.
+  //
+  // A HIGH BOX, NOT A PISTOL: the bottom of a full pistol rounds the low back,
+  // the one thing this spine doesn't get. The box stops the hips above it.
+  'single-leg-box-squat': {
+    repTempo: [
+      ['DOWN', 3],
+      ['UP', 1],
+    ],
+    name: 'Single-Leg Box Squat',
+    artFrom: 'box-squat',
+    feel: 'One leg doing all of it — quad and glute, foot gripping the floor',
+    avoid: 'Dropping onto the box, or the knee caving in',
+    cue: 'Right leg first — left matches its reps. Other foot just off the floor, arms forward, chest tall. Sit back slowly, touch the box, stand up. Back stays flat.',
+    how: 'Start with a high box or the bench. Six smooth a leg? Lower it a little, but never so low that your hips tuck under.',
+    scale:
+      'Easier: a higher box, or fingertips on the rack · Harder: a lower box, then one light DB at the chest',
+    why: 'Single-leg strength and balance — what running, cutting and climbing are made of.',
+    yt: 'single leg box squat form',
+  },
+  'pike-pushup': {
+    repTempo: [
+      ['DOWN', 2],
+      ['UP', 1],
+    ],
+    name: 'Pike Push-Up',
+    artFrom: 'push-up',
+    feel: 'Shoulders and triceps pressing the floor away',
+    avoid: 'Rounding the back to get the hips up, or the elbows flaring',
+    cue: 'Hips high, knees SOFT, back flat. Lower the top of your head to the floor in front of your hands, then press back up.',
+    how: 'Tight hamstrings? Bend the knees more — a flat back matters, straight legs don’t.',
+    scale: 'Easier: hands on the box, or a shorter range · Harder: feet on a low box',
+    why: 'Overhead strength from bodyweight — the start of the handstand push-up.',
+    yt: 'pike push up form',
+  },
+  'archer-pushup': {
+    repTempo: [
+      ['DOWN', 2],
+      ['UP', 1],
+    ],
+    name: 'Archer Push-Up',
+    artFrom: 'push-up',
+    feel: 'One side of the chest doing most of the press',
+    avoid: 'Hips twisting or sagging toward the working arm',
+    cue: 'Hands wide. Lower toward one hand while the other arm goes straight, press back up, then the other side. Body one plank.',
+    scale: 'Easier: hands on the box · Harder: feet on the box',
+    why: 'The step after twelve clean push-ups — nearly one arm, no weight needed.',
+    yt: 'archer push up form',
   },
 };
 
@@ -895,7 +947,7 @@ export const POWER_BLOCKS = [
 // …OR A CLUSTER EMOM (2026-11-16): `cluster` runs the lift as small sets on
 // a one-minute clock, never near failure. Each minute is half a hard set —
 // the volume audit credits it 0.5 — and every dose that trims the anchor
-// (ramp, short, tired) trims two minutes where it would trim one set.
+// (short, tired) trims two minutes where it would trim one set.
 const ANCHOR = (
   specs,
   { warmupRounds = 1, intervalSecs = 180, sets = 3, cluster = false } = {},
@@ -1104,6 +1156,19 @@ const PULL_APART_WARM = WARM(
   30,
   'Light band, easy reps — wake the upper back up.',
 );
+// THE CRAWL WARM-UP (2026-12-26): Tuesday and Thursday open with bear crawls
+// where the high knees or jacks were — warm wrists, shoulders and trunk, and
+// crawling every week instead of one Saturday in four. After the cat-camel, so
+// the back moves before it braces. Every version keeps its day's prep.
+const CRAWL_WARM = WARM(
+  'bear-crawl',
+  40,
+  'Slow and quiet — knees an inch up, hips level. Forward a few steps, then back.',
+);
+const withCrawl = (w) => ({
+  ...w,
+  members: [CAT_CAMEL, CRAWL_WARM, ...w.members.slice(2)],
+});
 const MON_WARMUPS = [
   WARMUP('Warm-Up', [PULSE.jacks, CAT_CAMEL, BIRD_DOG_WARM, PULL_APART_WARM]),
   WARMUP('Warm-Up', [
@@ -1219,10 +1284,10 @@ const TUE_WARMUPS = [
     PUSH_UP_WARM,
   ]),
   WARMUP('Warm-Up', [PULSE.knees, CAT_CAMEL, GLUTE_BRIDGE_WARM, PUSH_UP_WARM]),
-];
+].map(withCrawl);
 // THURSDAY (2026-12-02, the second pull day): Monday's four warm-ups, two
 // weeks out of step, so the two pull days never open the same way
-const THU_WARMUPS = [...MON_WARMUPS.slice(2), ...MON_WARMUPS.slice(0, 2)];
+const THU_WARMUPS = [...MON_WARMUPS.slice(2), ...MON_WARMUPS.slice(0, 2)].map(withCrawl);
 
 // SATURDAY (2026-12-02): pulse, the cat-camel and one hip or back prep, then
 // the core primer — the suicides carry their own warm-up rounds (jog, drills,
@@ -1338,7 +1403,7 @@ const SUICIDES = (w) => {
 };
 
 // A superset / giant set: members back to back, then the rest on the timer.
-// `isPiece` is the slot's identity for the ramp, the short and amber days.
+// `isPiece` is the slot's identity for the short and amber days.
 // Every block that changes station costs real time — `changeoverSecs` is the
 // walk, the re-plate, the re-pin, counted honestly in the estimate.
 const SET = (name, rounds, members, opts = {}) => ({
@@ -1501,7 +1566,16 @@ const WINGS = {
       ex: 'elevated-pushup',
       reps: '12',
       logWeight: false,
-      note: 'Twelve smooth? Wear the backpack.',
+      note: 'Twelve smooth on every round? Tap Swap for archer push-ups.',
+      // earned, and his tap (2026-12-26): the swap stays until he undoes it
+      alts: [
+        {
+          ex: 'archer-pushup',
+          reps: '5/side',
+          logWeight: false,
+          note: 'Five a side, alternating. The first hip twist or sag ends the set.',
+        },
+      ],
     },
   ],
 };
@@ -1546,6 +1620,17 @@ const MON_WODS = [
 
 // TUESDAY, after the ring dips: lats, chest, triceps, biceps, rear delts —
 // fifteen sets every week, in four shapes.
+// THE PIKE PUSH-UP (2026-12-26): the week's overhead press, in for the diamonds
+// two weeks in four (the EMOM and the giant set). Never in the for-time week:
+// tired and raced, the back rounds to keep the hips up.
+const PIKE = {
+  ex: 'pike-pushup',
+  reps: '8',
+  logWeight: false,
+  note: 'Hips high, knees soft, back flat. Stop a rep before your form breaks.',
+  // shoulders cooked from the dips, or no head room: the diamonds it replaced
+  alts: [{ ex: 'diamond-pushup', reps: '10', logWeight: false }],
+};
 const UPPER_EMOM = {
   mode: 'emom',
   name: 'Upper EMOM',
@@ -1562,12 +1647,7 @@ const UPPER_EMOM = {
     { ex: 'elevated-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
     // palms up (review): the week's curls were hammer and reverse only
     { ex: 'supinated-curl', reps: '10' },
-    {
-      ex: 'diamond-pushup',
-      reps: '10',
-      logWeight: false,
-      note: 'Elbows back, body one plank. The first hip sag ends the set.',
-    },
+    PIKE,
     {
       ex: 'band-pull-apart',
       reps: '15',
@@ -1623,12 +1703,7 @@ const TUE_WODS = [
       },
       { ex: 'curl-to-press', reps: '8' },
       { ex: 'elevated-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
-      {
-        ex: 'diamond-pushup',
-        reps: '10',
-        logWeight: false,
-        note: 'Elbows back, body one plank. The first hip sag ends the set.',
-      },
+      PIKE,
       { ex: 'band-pull-apart', reps: '15', logWeight: false },
     ],
     { betweenSecs: 10, restSecs: 60, changeoverSecs: 30 },
@@ -1819,6 +1894,20 @@ const FR_LUNGE = {
     { ex: 'db-split-squat', reps: '8/leg' },
   ],
 };
+// THE SINGLE-LEG BOX SQUAT (2026-12-26): the hard bodyweight squat, two weeks
+// in four — the lunges keep the other two and their load. Nothing on the back,
+// so a stiff morning may keep it, on a higher box.
+const SL_SQUAT = {
+  ex: 'single-leg-box-squat',
+  reps: '6/leg',
+  logWeight: false,
+  intervalSecs: 90,
+  note: 'Right leg first — left matches its reps. Three seconds down, touch the box, stand.',
+  amberEx: 'box-squat',
+  amberReps: '12',
+  amberNote: 'Both legs, bodyweight, slow. Any back pull ends the set.',
+  alts: [{ ex: 'db-reverse-lunge', reps: '8/leg' }],
+};
 const FRI_WODS = [
   // FRONT-RACK REVERSE LUNGES (2026-12-02, his call: the Bulgarian felt
   // static). 20 s between: the DBs go down, the feet go up on the box. 70 s
@@ -1830,17 +1919,17 @@ const FRI_WODS = [
     [FR_LUNGE, { ex: 'elevated-pushup', reps: '12', logWeight: false, note: 'Twelve smooth? Wear the backpack.' }],
     { betweenSecs: 20, restSecs: 70 },
   ),
-  // B — on a clock: the lunge gets a minute and a half (a leg each), the
-  // push-ups a minute, so the lunge comes round every 2:30 — the floor
+  // B — on a clock: the single-leg squat gets a minute and a half (a leg
+  // each), the push-ups a minute
   {
     mode: 'emom',
-    name: 'Lunge EMOM',
+    name: 'Single-Leg EMOM',
     isPiece: true,
     formatLabel: 'EMOM',
     rounds: 3,
     changeoverSecs: 45,
     members: [
-      { ...FR_LUNGE, intervalSecs: 90 },
+      SL_SQUAT,
       {
         ex: 'diamond-pushup',
         reps: '12',
@@ -1878,7 +1967,7 @@ const FRI_WODS = [
     rounds: 3,
     changeoverSecs: 45,
     members: [
-      { ...FR_LUNGE, intervalSecs: 90 },
+      SL_SQUAT,
       { ex: 'elevated-pushup', reps: '12', logWeight: false, note: PUSHUP_NOTE },
       {
         ex: 'high-knees',
@@ -1923,6 +2012,11 @@ export const DENSITY40_SESSIONS = [
             pack: { from: 9, top: 5, restart: 3 },
             note: 'Strict, dead-hang, zero swing. Three crisp reps, then rest the minute — never close to failure. A minute that falls short holds the rung.',
             // a pulldown EMOM is a cluster too: a moderate stack, five a minute
+            // FAST FIRST (2026-12-26): the week's explosive pull, on the two
+            // freshest minutes — same reps, same clock, still strict
+            openRounds: 2,
+            openNote:
+              'FAST minute: pull as hard as you can, chest toward the bar, then lower slowly. No kip, no swing. Then rest the minute.',
             alts: [{ ex: 'lat-pulldown', reps: '5' }],
             // the side delts ride the EVEN minutes — four sets, as before
             pair: {
@@ -2109,7 +2203,7 @@ export const DENSITY40_SESSIONS = [
     name: 'Full Body III',
     freq: 'Fri · press anchor',
     blurb:
-      'Press day. Jumps and bounds, the incline press with laterals in its rest, then lunges and push-ups while the legs are fresh — a different piece each week. No hinge today: Monday has it.',
+      'Press day. Jumps and bounds, the incline press with laterals in its rest, then single-leg work and push-ups while the legs are fresh — a different piece each week. No hinge today: Monday has it.',
     blocks: [
       // a different warm-up each week, same job (round 3, his ask)
       { rotate: FRI_WARMUPS },
@@ -2206,7 +2300,7 @@ export const DENSITY40_SESSIONS = [
       { rotate: SAT_WARMUPS },
       // the trunk switched on before the runs — not tired
       ...CORE_PRIMER,
-      // `ballistic` + `finisher`: a stiff, short-night, short or ramp morning
+      // `ballistic` + `finisher`: a stiff, short-night or short morning
       // skips them, exactly as it skipped the sprints
       {
         finisher: true,

@@ -222,8 +222,8 @@ const PRESS_SLOTS = [
   /\+ DB Lateral Raise 12 in the rest/, // the pair
   // 2026-11-10: legs straight after the press, big lifts first — since
   // 2026-12-02 one of four pieces, a different one each week of the month
-  /Legs & Push-Ups|Lunge EMOM|Lunge & Release|Legs & Lungs/,
-  /Reverse Lunge/, // 2026-12-02: for the Bulgarian
+  /Legs & Push-Ups|Single-Leg EMOM|Lunge & Release|Legs & Lungs/,
+  /Reverse Lunge|Single-Leg Box Squat/, // 2026-12-26: the squat, weeks 2 and 4
   /Push-Up/,
 ];
 function expectPressSlots(t) {
@@ -254,11 +254,11 @@ test('week 1: everything runs plain SETS — nothing heavy or maxed on first exp
 // THE FOUR-WEEK LOOP (2026-12-02): Friday's legs piece changes every week of
 // the month. The lunge never goes heavy (review: slow heavy lowering the day
 // before Saturday's turns) and never goes for time (it holds DBs).
-test('week 2: the lunges go on a clock — Lunge EMOM, diamond push-ups', async ({ page }) => {
+test('week 2: single-leg box squats on a clock, diamond push-ups', async ({ page }) => {
   const t = await pressOverview(page, 2);
   console.log('FRI wk2:', t?.slice(-260));
-  expect(t).toContain('Lunge EMOM EMOM 8 · 3 rounds');
-  expect(t).toContain('DB Front-Rack Reverse Lunge 8/leg'); // never ~70%
+  expect(t).toContain('Single-Leg EMOM EMOM 8 · 3 rounds');
+  expect(t).toContain('Single-Leg Box Squat 6/leg');
   expect(t).toContain('Diamond Push-Up 12');
   expect(t).not.toMatch(/HEAVY|LAST SET MAX|for time/);
   expectPressSlots(t);

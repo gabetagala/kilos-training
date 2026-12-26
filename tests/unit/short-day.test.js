@@ -7,7 +7,6 @@ import {
   hasDose,
   applyNoFolds,
   applyPhase,
-  applyRamp,
   hasMorningWork,
   applyShort,
   applyTired,
@@ -255,15 +254,6 @@ describe('applyShort is safe to re-apply', () => {
     }
   });
 
-  it('composes with a ramp week without double-cutting', () => {
-    for (const s of DENSITY40_SESSIONS) {
-      const a = applyShort(applyRamp(s, 1));
-      const b = applyShort(s);
-      const rounds = (x) => blocksOf(x).map((v) => v.rounds);
-      expect(rounds(a)).toEqual(rounds(b));
-    }
-  });
-
   it('leaves a session with nothing to cut alone', () => {
     const reset = getRehabSession('reset');
     expect(applyShort(reset).blocks).toEqual(reset.blocks);
@@ -490,7 +480,7 @@ describe('the short Friday', () => {
       'Warm-Up',
       'The Anchor',
       'Legs & Push-Ups',
-      'Lunge EMOM',
+      'Single-Leg EMOM',
       'Lunge & Release',
       'Legs & Lungs',
     ]);

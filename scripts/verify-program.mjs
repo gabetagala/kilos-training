@@ -22,7 +22,6 @@ import {
   BLOCK_WEEKS,
   OPEN_PACE_BANNED,
   PIECE_FORMATS,
-  RAMP_WEEKS,
   applyFormats,
   applyPhase,
   applyAmber,
@@ -30,9 +29,7 @@ import {
   applyNoFolds,
   applyUnchecked,
   hasDose,
-  applyRamp,
   applyShort,
-  rotationWeek,
   descendingReps,
   HEAVY_EXTRA_SECS,
   heavyEligible,
@@ -119,7 +116,6 @@ function* allQueues() {
       }
     }
   }
-  yield* rampQueues();
   yield* shortQueues();
   yield* amberQueues();
   yield* amberQueues(applyTired, 'TIRED');
@@ -127,7 +123,7 @@ function* allQueues() {
 
 // THE AMBER DAY (2026-10-10): the session served when the morning back check
 // says "stiffer than usual" or he slept under five hours. Audited by every
-// RESTRICTION like the ramp and the short day; a string `w` keeps it out of
+// RESTRICTION like the short day; a string `w` keeps it out of
 // the weekly volume GOALS (an amber day is a deliberate dip).
 function* amberQueues(dose = applyAmber, tag = 'AMBER') {
   for (let week = 1; week <= BLOCK_WEEKS; week++) {
@@ -161,7 +157,7 @@ function* amberQueues(dose = applyAmber, tag = 'AMBER') {
 
 // THE SHORT DAY (2026-09-23): the ~15-minute version of any day, chosen on
 // the day. Audited by every RESTRICTION above — it is a real session he will
-// really run, on the nights the baby wins. Like the ramp it carries a string
+// really run, on the nights the baby wins. It carries a string
 // `w`, so the GOALS checks (which walk numeric weeks) skip it: a short day is
 // a deliberate dip under MEV, taken instead of skipping.
 function* shortQueues() {
@@ -189,43 +185,6 @@ function* shortQueues() {
         }
         if (!s) continue;
         yield { w: `SHORT·wk${week}`, d, s, v, q: buildStepQueue(s, sw, v) };
-      }
-    }
-  }
-}
-
-// THE RAMP (2026-09-21): a restarted block's easy weeks, audited by every
-// RESTRICTION above like any other week — a rule that only holds inside the
-// block isn't a rule. Ramp weeks carry a string `w` ('R1·wk11'), so the
-// GOALS checks, which walk numeric weeks 1–12, skip them: the ramp is below
-// MEV on purpose and is not a week of the block. Every (raw week × ramp
-// level) the runtime can meet is covered: raw weeks −2..0 (a Fri–Sun restart
-// has three) at both levels, each with the rotation column it really reads.
-function* rampQueues() {
-  for (let raw = -RAMP_WEEKS; raw <= 0; raw++) {
-    const rw = rotationWeek(raw);
-    for (let r = 1; r <= RAMP_WEEKS; r++) {
-      const w = `R${r}·wk${rw}`;
-      for (let d = 0; d < 7; d++) {
-        for (const item of WEEK_PLAN[d]) {
-          let s = null;
-          let v = 0;
-          if (item.type === 'lift') {
-            s = applyRamp(applyPhase(getProgramSession(item.session), 1), r);
-            v = sessionVariantCount(s) > 1 ? rw - 1 : 0;
-          } else if (item.type === 'rehab') {
-            const base = getRehabSession(item.session || 'daily');
-            s = base && applyRamp(base, r);
-            if (s && sessionVariantCount(s) > 1) {
-              v =
-                s.id === 'daily'
-                  ? (rw - 1) * 4 + (REHAB_DAY_SLOT[d] ?? 0)
-                  : rw - 1;
-            }
-          }
-          if (!s) continue;
-          yield { w, d, s, q: buildStepQueue(s, {}, v), ramp: r };
-        }
       }
     }
   }
@@ -1017,10 +976,8 @@ const CABLE_SETUP = {
   );
 }
 
-// THE TIRED DAY IS REAL, THE RAMP KEEPS THE PUMPS (round-3 QA): a short
-// night takes at least 10% off every lift and Back & Hips day; a ramp week's
-// Tuesday still serves its pumps (Saturday has none — its carries and
-// sprints are what a tired or ramp day drops).
+// THE TIRED DAY IS REAL (round-3 QA): a short night takes at least 10% off
+// every lift and Back & Hips day.
 {
   const bad = [];
   for (const sess of DENSITY40_SESSIONS) {
@@ -1036,15 +993,10 @@ const CABLE_SETUP = {
     const full = estimateSessionSecs(daily, k);
     const tired = estimateSessionSecs(applyTired(daily), k);
     if (tired > full * 0.9) bad.push(`daily k${k} ${Math.round((tired / full) * 100)}%`);
-    if (k !== 0) continue;
-    for (const r of [1, 2]) {
-      const q = buildStepQueue(applyRamp(daily, r), {}, k);
-      if (!q.some((st) => st.blockLabel && st.kind === 'work')) bad.push(`ramp${r} k${k} has no pump`);
-    }
   }
   check(
     'RESTRICTIONS',
-    'a tired day is ≥10% lighter; a ramp week keeps the pumps',
+    'a tired day is ≥10% lighter',
     bad.length === 0,
     bad.slice(0, 4).join(' · ') || 'clean',
   );
@@ -1534,67 +1486,6 @@ const muscles = [...new Set(weekVol.flatMap(Object.keys))];
   // finishers left with those days. Every training day still ends on a
   // named piece; Wednesday's pool still rotates monthly.
   check('VARIETY', 'the named-piece pool covers a month on every day', fins.size >= 9 && fmts.size >= 3, `${fins.size} named pieces · ${fmts.size} formats`);
-}
-
-// ── THE RAMP (2026-09-21) ───────────────────────────────────────────────────
-// What makes it a ramp and not just a short week: it CLIMBS (ramp 1 < ramp 2
-// < the block's own day, on every lift day, in every rotation variant), and
-// it asks for nothing scored or self-paced: no finisher, no for-time, no
-// AMRAP, no death-by. The optional Bonus WOD stays opt-in and is not the
-// ramp's ask.
-{
-  const bad = [];
-  const seen = { 1: [], 2: [], full: [] };
-  for (const s of DENSITY40_SESSIONS) {
-    // the conditioning day has no pieces to scale: the ramp drops its
-    // suicides and carries (both finishers) in both weeks, by design
-    if (s.noAnchor) continue;
-    const base = applyPhase(s, 1);
-    for (let v = 0; v < sessionVariantCount(base); v++) {
-      const r1 = estimateSessionMins(applyRamp(base, 1), v);
-      const r2 = estimateSessionMins(applyRamp(base, 2), v);
-      const full = estimateSessionMins(applyFormats(base, v + 1), v);
-      seen[1].push(r1);
-      seen[2].push(r2);
-      seen.full.push(full);
-      if (!(r1 < r2 && r2 < full)) bad.push(`${s.id} v${v}: ${r1}/${r2}/${full} min`);
-    }
-  }
-  const span = (a) => `${Math.min(...a)}–${Math.max(...a)}`;
-  check(
-    'RAMP',
-    'the ramp climbs: ramp 1 < ramp 2 < the full day, on every lift day',
-    bad.length === 0,
-    bad.slice(0, 3).join(', ') ||
-      `lift days: ramp 1 ${span(seen[1])} · ramp 2 ${span(seen[2])} · full ${span(seen.full)} min`,
-  );
-  const scored = [];
-  for (const { w, s, q } of rampQueues()) {
-    if (OPTIONAL.has(s.id)) continue;
-    // on a rehab day only the finisher carries a piece name (the holds and
-    // the core cap don't), and the scored EMOMs (The Arm Farm, The Porter,
-    // The Complex) look like any other EMOM step, so ANY named piece there
-    // is a finisher that leaked
-    const rehabDay = !s.id.startsWith('d40');
-    for (const st of q) {
-      if (st.kind !== 'work') continue;
-      if (
-        st.amrap ||
-        st.ladder ||
-        st.bail ||
-        (st.piece && !st.emom) ||
-        (rehabDay && st.piece)
-      ) {
-        scored.push(`${w} ${s.id} ${st.piece || st.exId}`);
-      }
-    }
-  }
-  check(
-    'RAMP',
-    'the ramp serves nothing scored or self-paced',
-    scored.length === 0,
-    scored.slice(0, 3).join(', '),
-  );
 }
 
 // ── THE SHORT DAY (2026-09-23) ──────────────────────────────────────────────

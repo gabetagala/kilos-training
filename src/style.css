@@ -9355,7 +9355,7 @@ button.blk-flag {
   color: #9a9a9a;
 }
 
-/* Restart with a ramp-up. Quiet on purpose: it's for the week you come back,
+/* Restart the block. Quiet on purpose: it's for the week you come back,
    not something to tap every visit. The confirm keeps the 44px targets. */
 .blk-restart {
   margin-top: 6px;

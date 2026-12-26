@@ -18,18 +18,20 @@
 //   2 days   — inside every normal week. Say "nothing to make up", prescribe
 //              today as written.
 //   3–6 days — no measurable detraining yet (strength and muscle hold for
-//              ~3 weeks: McMaster 2013, Ogasawara 2013), but the first
-//              session back is the one that gets skipped or overcooked.
-//              A short day gets him in the door. Loads stay.
+//              ~3 weeks: McMaster 2013, Ogasawara 2013). Loads stay.
 //   7–13 days — conditioning starts to move (VO2max and work capacity fall
 //              4–14% in 2–4 weeks: Mujika & Padilla 2000) while strength
-//              hasn't. So: short day AND ease the anchor ~10%, which is the
-//              same rule the ramp uses.
+//              hasn't. Loads HOLD: the last weights, no increase today.
 //   14+ days — a fortnight out is not a bad week, it's a broken block. The
-//              honest move is to restart it with the ramp rather than carry
-//              on counting weeks nobody trained.
-export const GAP_EASE = 3;
-export const GAP_EASE_LOAD = 7;
+//              honest move is to restart it rather than carry on counting
+//              weeks nobody trained.
+//
+// THE FULL WORKOUT ALWAYS LEADS (2026-12-26, his call: "make it my full
+// workout right away — I can be the one to taper in"). A gap used to lead
+// with the short version and take ~10% off the anchor. Now it only informs:
+// tapering — the short version, a lighter weight — is his to choose.
+export const GAP_NOTE = 3;
+export const GAP_HOLD = 7;
 export const GAP_RESTART = 14;
 
 const DAY_MS = 86400000;
@@ -52,45 +54,41 @@ export function daysSince(lastISO, now = new Date()) {
 }
 
 /**
- * What today should be, given the gap. `dose` is a suggestion the athlete can
- * always override — the app leads, it never locks.
- *   level: 'none' | 'carry-on' | 'ease' | 'ease-load' | 'restart'
+ * What the gap means for today. It never changes the session: `holdLoad` only
+ * stops the app from asking for MORE weight than last time.
+ *   level: 'none' | 'carry-on' | 'back' | 'hold' | 'restart'
  */
 export function comebackAdvice(days) {
   if (days == null || days < 2)
-    return { level: 'none', dose: null, easeLoad: false };
+    return { level: 'none', holdLoad: false };
   const off = `${days} days off`;
   if (days >= GAP_RESTART) {
     return {
       level: 'restart',
-      dose: 'short',
-      easeLoad: true,
+      holdLoad: true,
       headline: off,
-      note: 'Long enough that the block is worth restarting — two ramp weeks, then a fresh week 1. Today, take the short version.',
+      note: 'Full workout, last weights. Go lighter or tap Short if you want to ease in. The block is worth restarting at week 1.',
     };
   }
-  if (days >= GAP_EASE_LOAD) {
+  if (days >= GAP_HOLD) {
     return {
-      level: 'ease-load',
-      dose: 'short',
-      easeLoad: true,
+      level: 'hold',
+      holdLoad: true,
       headline: off,
-      note: 'Short version today, and take about 10% off the anchor. Your strength is still there; the engine is what faded.',
+      note: 'Full workout, last weights — no increases today. Go lighter or tap Short if you want to ease in.',
     };
   }
-  if (days >= GAP_EASE) {
+  if (days >= GAP_NOTE) {
     return {
-      level: 'ease',
-      dose: 'short',
-      easeLoad: false,
+      level: 'back',
+      holdLoad: false,
       headline: off,
-      note: 'Short version today, normal tomorrow. Same weights — nothing has gone anywhere yet.',
+      note: 'Full workout, same weights — nothing has gone anywhere yet.',
     };
   }
   return {
     level: 'carry-on',
-    dose: null,
-    easeLoad: false,
+    holdLoad: false,
     headline: off,
     note: 'Nothing to make up — today is today. Do it as written.',
   };

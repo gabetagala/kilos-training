@@ -117,6 +117,10 @@ export const MUSCLE_MAP = {
   // they rotate with. The chin-up is credited like the strict pull-up —
   // the conservative read, not the biceps-heavy one; the curl to press is a
   // biceps set whose press feeds only the (unserved) front delts
+  // the athletic swaps (2026-12-26)
+  'single-leg-box-squat': { quads: 1, glutes: 1 },
+  'pike-pushup': { frontdelt: 1, triceps: 0.5 },
+  'archer-pushup': { chest: 1, triceps: 0.5 },
   'hand-release-pushup': { chest: 1, triceps: 0.5 },
   'curl-to-press': { biceps: 1, frontdelt: 0.5 },
   'chin-up': { lats: 1, biceps: 0.5, forearm: 0.5 },

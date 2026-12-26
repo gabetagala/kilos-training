@@ -36,12 +36,6 @@ export function suggestNextWeight(lastLogs, targetRepsStr) {
   return allMet ? Math.round((topW + 2.5) * 2) / 2 : topW;
 }
 
-// The anchor's load target inside a RAMP week (block.js): ~10% under the last
-// working weight, on the nearest loadable 2.5, and never a +2.5. The last
-// weight was set before the time off, and the first sessions back are for
-// finding the groove again. A PR attempt comes later. The 2–4 RIR cap still
-// governs every set; this only keeps the screen from asking for more than he
-// had. Null when there's nothing to base it on, like suggestNextWeight.
 /**
  * REPS FIRST, THEN LOAD (2026-10-10, coach QA). On an 8 kg lateral raise a
  * +2.5 kg jump is +31% — the target fails, then oscillates. Small lifts earn
@@ -67,7 +61,10 @@ export function suggestRepsFirst(lastLogs, targetRepsStr) {
   return { weight: topW, reps: null };
 }
 
-export function rampWeight(lastLogs) {
+// The anchor's load target on an amber or deload day: ~10% under the last
+// working weight, on the nearest loadable 2.5, and never a +2.5. Null when
+// there's nothing to base it on, like suggestNextWeight.
+export function easedWeight(lastLogs) {
   const weights = (lastLogs || [])
     .map((l) => parseFloat(l.weight))
     .filter((w) => w > 0);

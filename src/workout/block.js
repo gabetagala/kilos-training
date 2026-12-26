@@ -259,6 +259,10 @@ export const OPEN_PACE_BANNED = [
   'curl-to-press',
   'chin-up',
   'db-reverse-lunge',
+  // 2026-12-26: a tired pike push-up rounds the back to keep the hips up, and
+  // a raced single-leg squat drops onto the box
+  'pike-pushup',
+  'single-leg-box-squat',
 ];
 
 /** Formats this piece may legally rotate through, safety applied. */
@@ -507,109 +511,46 @@ export function applyFormats(session, week) {
   };
 }
 
-// ── THE RAMP — coming back after time off (2026-09-21, his ask) ─────────────
-// Sick, then weeks of broken nights with a newborn: the block kept counting
-// (week 7) while he trained a handful of times, and his first sessions back
-// left him gassed. A restart puts TWO RAMP WEEKS in front of a fresh week 1.
-//
-// WHAT THE RAMP CUTS, AND WHY THAT AND NOT LOAD: a few weeks off costs
-// conditioning well before it costs strength. Strength and muscle hold for
-// ~3 weeks of no training (McMaster 2013; Ogasawara 2013 had 3-week breaks
-// regain their ground within weeks), while VO2max and work capacity fall 4–14%
-// in 2–4 weeks (Mujika & Padilla 2000). Sleep loss hits the same place:
-// repeated-effort and endurance work suffer more than a single heavy set
-// (Craven 2022). The gassing lives in the piece's density — 32 minutes
-// straight, no rest minute — so the ramp cuts ROUNDS and gives back the REST
-// MINUTE between trips. The anchor's long clock was never what gassed him.
-// Its sets drop by one in ramp week 1, and the load target starts ~10% under
-// his last (see rampWeight in progression.js).
-//
-//   ramp 1 — two trips through the piece, a rest minute between (~50%)
-//   ramp 2 — three trips, same rest (~75%)
-//   week 1 — the full block, forty minutes, and the week-1 tests
-//
-// NO SCORES IN THE RAMP. The rehab-day finishers exist to test his top heart
-// rate, and a score set while detrained becomes the LAST he races for a month.
-// So the ramp's rehab days are the holds and the core cap, and the benchmarks
-// wait for week 1, when a baseline means something.
-//
-// WHY THE RAMP SITS BEFORE WEEK 1 AND NOT INSIDE IT: the 12-week block is the
-// audited unit. Every week clears MEV, the 30-minute floor, and the week-1 vs
-// week-12 test comparison. Putting half-rounds into weeks 1–2 would make all
-// three untrue. In front of the block, the ramp is a separate overlay with its
-// own checks in verify-program.mjs, and the block stays as designed.
-export const RAMP_WEEKS = 2;
-// The anchor steps RELATIVE to the lift's own working sets (2026-11-10): the
-// absolute 3 / 4 it used to set was written for 4-set anchors, and once the
-// three-set cap landed, ramp 2 would have asked for MORE than a normal week.
-// Ramp 1 is one set short (never below one), ramp 2 is the lift's own count.
-export const RAMP = {
-  1: { pieceRounds: 2, anchorDrop: 1 },
-  2: { pieceRounds: 3, anchorDrop: 0 },
-};
-// His original pre-EMOM40 spec: a full minute off between trips.
-export const RAMP_REST_SECS = 60;
-
-const RAMP_CUE = 'Ramp week — leave every station with something left.';
+// ── RESTARTING THE BLOCK (2026-09-21; no ramp since 2026-12-26) ─────────────
+// A restart used to put two easy "ramp weeks" in front of week 1. His call,
+// 2026-12-26: "remove the ramp up, make it my full workout right away — I can
+// be the one to taper in." So a restart IS week 1, full sessions from day one;
+// the short version and a deload week stay one tap away for him to choose.
 
 /**
- * Where a restarted block's week 1 begins: the Monday RAMP_WEEKS after this
- * one. A restart late in the week (Fri–Sun) buys one more week, so ramp week
- * 1 has real training days in it and doesn't end after a single rest day.
+ * Where a restarted block's week 1 begins: this Monday for a Mon–Thu restart,
+ * next Monday from Friday on, so week 1 (the baseline tests) is a real week.
  */
 export function restartStartISO(now = new Date()) {
   const late = [5, 6, 0].includes(new Date(now).getDay());
   const d = mondayOf(now);
-  d.setDate(d.getDate() + (RAMP_WEEKS + (late ? 1 : 0)) * 7);
+  if (late) d.setDate(d.getDate() + 7);
   return d.toISOString();
 }
 
+// The first Monday without a ramp.
+const NO_RAMP_FROM = new Date(2026, 11, 28);
+
 /**
- * The block week `now` falls in, WITHOUT currentWeek()'s null for "not
- * started": 0 is the week before week 1, -1 the one before that. Used by the
- * ramp, which is the only thing that lives before week 1.
+ * The start date a synced block record really means. A record written before
+ * 2026-12-26 may carry `ramp: 2` and a week 1 that is still ahead: its ramp
+ * weeks no longer exist, so week 1 moves up. Worked out from the record alone
+ * (never from today), so every device agrees and nothing is rewritten. A
+ * block already past its ramp keeps its start.
  */
-export function rawWeek(startISO, now = new Date()) {
-  if (!startISO) return null;
-  const weeks = Math.round(
-    (mondayOf(now) - mondayOf(new Date(startISO))) / (7 * DAY_MS),
+export function effectiveStart(rec) {
+  if (!rec?.start || !rec.ramp) return rec?.start ?? null;
+  const setAt = new Date(rec.setAt);
+  if (Number.isNaN(setAt.getTime())) return rec.start;
+  const t = Math.min(
+    new Date(rec.start).getTime(),
+    Math.max(NO_RAMP_FROM.getTime(), new Date(restartStartISO(setAt)).getTime()),
   );
-  return weeks + 1;
+  return new Date(t).toISOString();
 }
 
-/**
- * Which ramp week (1..rampLen) `now` falls in, or null. Only a block that was
- * started WITH a ramp has one: `rampLen` is 0 for the first-install block,
- * whose pre-start days keep their old "train whatever, nothing counts" terms.
- * A late-week restart puts ramp week 1 more than RAMP_WEEKS out, so it clamps.
- */
-export function rampWeek(startISO, rampLen, now = new Date()) {
-  if (!rampLen) return null;
-  const w = rawWeek(startISO, now);
-  if (w == null || w >= 1) return null;
-  return Math.max(1, rampLen + w);
-}
-
-/**
- * The week the ROTATIONS read. Ramp weeks sit where weeks 11–12 of the
- * previous cycle would, so they serve pieces he won't meet again in week 1,
- * and every pool depth (4, 8, 16) divides the 12- and 48-step offsets, so the
- * rotation stays continuous across the join. Never negative — a negative
- * index is an undefined rotate slot.
- */
-export const rotationWeek = (w) =>
-  w == null ? null : w <= 0 ? w + BLOCK_WEEKS : w;
-
-/**
- * Scale a session for a ramp week. Pure. Pieces (the blocks that declare
- * `formats` — only lift-day pieces do) lose rounds, gain the rest minute and
- * run as plain EMOM: no descending opener, no for-time week, nothing that
- * removes forced rest. The anchor drops a set in ramp 1. The daily's scored
- * finisher and carry leave the session entirely; its pumps (`pump`) stay,
- * shaped down like any piece.
- */
 // A REDUCED DAY NEVER RACES (2026-12-02, the four-week loop's review): the
-// short, ramp, amber, tired and unchecked doses run a for-time piece as an
+// short, amber, tired and unchecked doses run a for-time piece as an
 // EMOM, so a tired-day time can never become the "LAST" a full week is
 // asked to beat. And a piece whose NAME promises a format the dose takes
 // away ("Heavy Step-Ups" on a short day, "Upper For Time" on a clock) is
@@ -620,64 +561,6 @@ const onClock = (b) => {
   const { repScheme, ...rest } = b;
   return { ...plain(rest), mode: 'emom', formatLabel: 'EMOM' };
 };
-
-export function applyRamp(session, ramp) {
-  const r = RAMP[ramp];
-  if (!session?.blocks || !r) return session;
-  const shape = (b) => {
-    if (!b) return b;
-    if (b.anchor) {
-      const warm = b.warmupRounds || 0;
-      // a cluster's minute is half a set: it drops two where a set drops one
-      const drop = r.anchorDrop * (b.cluster ? 2 : 1);
-      const sets = Math.max(1, b.rounds - warm - drop);
-      return { ...b, rounds: warm + sets };
-    }
-    if (b.isPiece) {
-      const { formats, formatLabel, formatOffset, ...rest } = b;
-      // Rounds come off the TOP, relative to the piece's own length: ramp 1
-      // is two rounds short, ramp 2 one short (a 4-round EMOM lands on the
-      // original 2 / 3). A 3-round giant set ramping to a fixed 3 would not
-      // be a ramp at all.
-      // a for-time piece (2026-12-02, the four-week loop) runs ~40% faster
-      // than its EMOM form, which is what the ramp serves — one round fewer
-      // keeps every variant's ramp lighter than its own full day (the
-      // verifier times all four; the weeks a ramp serves are clamped anyway)
-      const rounds = Math.max(
-        1,
-        Math.min(r.pieceRounds, b.rounds - (RAMP_WEEKS + 1 - ramp)) -
-          (b.mode === 'fortime' ? 1 : 0),
-      );
-      const members = b.members.map(
-        ({ lastRoundNote, repsPerRound, ...m }) => ({
-          ...m,
-          note: m.note || RAMP_CUE,
-        }),
-      );
-      // a superset keeps its own timed rests — it already has real air
-      if (b.mode === 'circuit') return { ...plain(rest), rounds, members };
-      return {
-        ...plain(rest),
-        mode: 'emom',
-        rounds,
-        roundRestSecs: RAMP_REST_SECS,
-        members,
-      };
-    }
-    return b;
-  };
-  return {
-    ...session,
-    ramp,
-    blocks: session.blocks
-      // the pumps stay, shaped down like every piece (round-3 coach QA: a
-      // ramp Back & Hips day had less arm work than a short day)
-      .filter((b) => !b.finisher || b.pump)
-      .map((b) =>
-        b.rotate ? { ...b, rotate: b.rotate.map(shape) } : shape(b),
-      ),
-  };
-}
 
 // ── THE SHORT DAY — for the nights the baby won (2026-09-23, his ask) ───────
 // "A short version of each day for bad nights so I can still work out."
@@ -745,8 +628,6 @@ export const SHORT = { pieceRounds: 1, anchorSets: 2, holdFloorSecs: 60 };
  * The ~15-minute version of a session. Pure, and IDEMPOTENT via `dose` —
  * halving an already-halved hold would quietly turn the medicine into a
  * token, and every restore path re-applies this to a rebuilt session.
- * Safe on top of a ramp week: the rounds are absolute, the finisher is
- * already gone, and the holds it halves are ones the ramp never touched.
  */
 export function applyShort(session) {
   if (
@@ -1002,7 +883,7 @@ export function applyTired(session) {
 }
 
 /**
- * The newer of two synced block records ({ start, setAt, ramp }) — last
+ * The newer of two synced block records ({ start, setAt }) — last
  * writer wins by when the restart was made, never by which start is later: a
  * fresh device's auto-seed is a later Monday and must not reset a running
  * block. Pure; null-safe.
@@ -1017,21 +898,16 @@ export function newerBlock(a, b) {
  * Everything the app needs to serve a day correctly, from one date.
  * `null` week (no block started) resolves to phase 1 and no tests, so the
  * program still runs — a block is an overlay on the week, not a gate on it.
- * `rampLen` > 0 marks a block started WITH a ramp (a restart); inside its
- * ramp weeks `ramp` is 1..rampLen and the rotations read `rotWeek`.
  */
-export function blockState(startISO, now = new Date(), rampLen = 0) {
+export function blockState(startISO, now = new Date()) {
   const week = currentWeek(startISO, now);
   const clamped = week == null ? null : Math.min(week, BLOCK_WEEKS);
   const phase = clamped == null ? 1 : phaseOf(clamped);
-  const ramp = rampWeek(startISO, rampLen, now);
   return {
     week,
     weekInBlock: clamped,
-    ramp,
-    rotWeek: ramp ? rotationWeek(rawWeek(startISO, now)) : week,
     phase,
-    phaseName: ramp ? 'RAMP' : PHASE_NAMES[phase],
+    phaseName: PHASE_NAMES[phase],
     swaps: phaseSwaps(phase),
     tests: clamped == null ? [] : testsForWeek(clamped),
     deloadCheckpoint: clamped != null && isDeloadCheckpoint(clamped),
