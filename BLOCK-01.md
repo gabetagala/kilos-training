@@ -415,7 +415,7 @@ audited.
 | Pike push-up 8 | Tue, weeks 1 and 3 | diamond push-ups |
 | Archer push-up 5/side | Mon, weeks 1 and 4, by Swap once 12s are smooth | feet-up push-ups |
 | Fast pull-ups | first two minutes of Monday's EMOM | the same minutes, slower |
-| Bear crawl 40 s | Tue and Thu warm-ups | high knees or jacks |
+| Bear crawl 40 s, on the spot | Tue and Thu warm-ups | high knees or jacks |
 
 No full pistols (the bottom rounds the low back). The pike push-up and the
 single-leg squat never go for time.
