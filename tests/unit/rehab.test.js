@@ -1135,9 +1135,14 @@ describe('rotation (the mechanism outlives the hinge)', () => {
           name: 'Warm-Up',
         });
         const ids = w.members.map((m) => m.ex);
-        // a pulse raiser first, the cat-camel second
-        expect(['jumping-jack', 'high-knees'], `${s.id} wk${i + 1}`).toContain(ids[0]);
-        expect(ids[1], `${s.id} wk${i + 1}`).toBe('cat-camel');
+        // a pulse raiser, then the cat-camel — on Tuesday and Thursday the
+        // cat-camel, then the bear crawl (2026-12-26)
+        if (['d40-tue', 'd40-thu'].includes(s.id)) {
+          expect(ids.slice(0, 2), `${s.id} wk${i + 1}`).toEqual(['cat-camel', 'bear-crawl']);
+        } else {
+          expect(['jumping-jack', 'high-knees'], `${s.id} wk${i + 1}`).toContain(ids[0]);
+          expect(ids[1], `${s.id} wk${i + 1}`).toBe('cat-camel');
+        }
         if (WARM_LAST[s.id]) {
           expect(ids.slice(-WARM_LAST[s.id].length), `${s.id} wk${i + 1}`).toEqual(
             WARM_LAST[s.id],
@@ -1202,7 +1207,7 @@ describe('rotation (the mechanism outlives the hinge)', () => {
     const mon = getProgramSession('d40-a1').blocks[0].rotate;
     const thu = getProgramSession('d40-thu').blocks[0].rotate;
     for (let v = 0; v < 4; v++) {
-      expect(thu[v], `v${v}`).toEqual(mon[(v + 2) % 4]);
+      expect(thu[v].members.slice(2), `v${v}`).toEqual(mon[(v + 2) % 4].members.slice(2));
       expect(thu[v], `v${v}`).not.toEqual(mon[v]);
     }
     // the player: a counted move is YOUR PACE with its number and a Done, no

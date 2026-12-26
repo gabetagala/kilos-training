@@ -389,44 +389,36 @@ which turns out to be the better-supported position.
 **If it fires** (Bell's moderate tier): **5–7 days, volume −40–60%, load −10%,
 RIR 2–3, frequency unchanged.** Otherwise carry straight on.
 
-### Restarting after time off: the ramp (added 2026-09-21)
+### Restarting after time off (no ramp since 2026-12-26)
 
-A deload is for a block you're *doing*. Weeks you *missed* are different. On
-21 Sep the calendar said week 7, but illness and weeks of broken newborn nights
-meant only a handful of sessions had been trained, and the first ones back left
-you gassed. Counting on from week 7 would have meant tests and the PRESS phase
-on a body that hadn't done the weeks before them.
+His call: "remove the ramp up, make it my full workout right away — I can be
+the one to taper in." A restart is week 1, full sessions from day one: this
+Monday for a Mon–Thu restart, next Monday from Friday on. The two ramp weeks
+are gone from the app. A block that was still in its ramp starts week 1 on
+28 Dec 2026.
 
-**Restart** (Program page → block banner → *Time off? Restart with a
-ramp-up*): two ramp weeks start today, then a fresh week 1 on the Monday after.
-Restarting on Fri–Sun adds one extra week, so ramp week 1 has real training
-days in it. History, PRs and weights are untouched. The restart is synced, so
-every device agrees on the week.
+A gap no longer leads with the short version or takes ~10% off the anchor. It
+says how long it was, and from a week off the loads hold at the last weights
+(no increase). The short version and a deload week stay one tap away. The
+morning back check is untouched: a stiff, sore, short-night or unanswered
+morning still shapes the day.
 
-| | Lift days | Rehab days | Anchor load |
-|---|---|---|---|
-| **Ramp 1** | piece **2 rounds**, a rest minute between · anchor **one set down** · ~21–25 min | holds + core cap, **no finisher** | **EASE** target ≈ 90% of last |
-| **Ramp 2** | piece **3 rounds**, rest minute · anchor full · ~30–35 min | holds + core cap, **no finisher** | **EASE** target ≈ 90% of last |
-| **Week 1** | the full block: 40 min, the week-1 tests | finishers back | normal +2.5 targets |
+### The athletic swaps (2026-12-26)
 
-**Why rounds and rest, not load.** Three weeks off costs little strength or
-muscle (McMaster 2013; Ogasawara 2013's 3-week breaks caught up within weeks),
-but VO2max and work capacity drop 4–14% in 2–4 weeks (Mujika & Padilla 2000).
-Sleep loss hits the same place, repeated efforts more than one heavy set
-(Craven 2022). The gassing lives in the piece's density, so the ramp cuts
-that.
+His ask: good bodyweight work, "athletic", while still getting big. Swaps, not
+additions: same sets, same 30 minutes, every weekly muscle target still
+audited.
 
-**Why no scores.** A finisher score set while detrained becomes the LAST you
-chase for a month, and the baseline tests only mean something once you're
-back. Both return in week 1.
+| Move | Where | Replaces |
+|---|---|---|
+| Single-leg box squat 6/leg | Fri, weeks 2 and 4 of the loop | the front-rack lunge |
+| Pike push-up 8 | Tue, weeks 1 and 3 | diamond push-ups |
+| Archer push-up 5/side | Mon, weeks 1 and 4, by Swap once 12s are smooth | feet-up push-ups |
+| Fast pull-ups | first two minutes of Monday's EMOM | the same minutes, slower |
+| Bear crawl 40 s | Tue and Thu warm-ups | high knees or jacks |
 
-**Why before week 1, not inside it.** The 12 weeks are the audited unit:
-MEV every week, the 30-minute floor, week 1 vs week 12. Ramp weeks sit in
-front of the block, so none of that changes. They serve the week-11/12 rotation
-columns, so week 1 opens on pieces you haven't just done.
-`scripts/verify-program.mjs` runs every restriction over the ramp weeks as well,
-and adds two checks of its own: ramp 1 < ramp 2 < the full day on every lift
-day, and nothing scored or self-paced.
+No full pistols (the bottom rounds the low back). The pike push-up and the
+single-leg squat never go for time.
 
 ### The short day: for the nights the baby wins (added 2026-09-23)
 

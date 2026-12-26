@@ -1027,7 +1027,7 @@ describe('weekly rep steps', () => {
   // read his logs); the program's own cue is the cluster rule, every week
   it('every week cues the cluster: crisp threes, never close to failure', () => {
     for (let w = 1; w <= 12; w++) {
-      const note = anchorSets(w)[0].cueNote;
+      const note = anchorSets(w)[2].cueNote;
       expect(note, `wk${w}`).toMatch(/^Strict, dead-hang, zero swing\. Three crisp reps/);
       expect(note, `wk${w}`).toMatch(/never close to failure/);
     }

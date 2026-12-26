@@ -45,7 +45,7 @@ import {
   hasMorningWork,
   applyFormats,
   applyPhase,
-  applyRamp,
+  effectiveStart,
   applyShort,
   BLOCK_WEEKS,
   blockState,
@@ -54,11 +54,7 @@ import {
   PHASE_NAMES,
   phaseOf,
   phaseSwaps,
-  RAMP_WEEKS,
-  rampWeek,
-  rawWeek,
   restartStartISO,
-  rotationWeek,
   TEST_WEEKS,
   testsForWeek,
   weekStart,
@@ -85,7 +81,7 @@ import {
   bestE1RM,
   estimate1RM,
   estimateKcal,
-  rampWeight,
+  easedWeight,
   REPS_FIRST,
   suggestRepsFirst,
   repTargetTop,
@@ -942,11 +938,9 @@ function renderDayHero() {
     const gap = comebackNow();
     line = !plan.length
       ? `Nothing on the plan — an off day, on purpose.`
-      : gap.level === 'carry-on'
+      : gap.level !== 'none'
         ? `${b(gap.headline)} — nothing to make up. ${labels} today, as written.`
-        : gap.dose === 'short'
-          ? `${b(gap.headline)} — take the ${b('short version')} of ${labels} today.`
-          : `${labels} on today's plan — about ${b(`${mins} min`)} all in.`;
+        : `${labels} on today's plan — about ${b(`${mins} min`)} all in.`;
   }
   sumEl.innerHTML = line;
 }
@@ -1850,26 +1844,6 @@ function renderBlockBanner() {
   const el = document.getElementById('block-banner');
   if (!el) return;
   const b = blockNow();
-  if (b.ramp) {
-    // THE RAMP (2026-09-21): a restarted block's easy weeks. Say what is
-    // being cut and when the real thing starts, so a shorter day reads as
-    // the plan working, not the program shrinking.
-    const start = new Date(blockStartISO());
-    el.innerHTML = `
-      <div class="blk blk-pre">
-        <div class="blk-top">
-          <div class="blk-name">RAMP-UP · WK ${b.ramp}/${RAMP_WEEKS}</div>
-          <div class="blk-phase">WK 1 · ${start.getDate()} ${SHORT_MONTHS[start.getMonth()].toUpperCase()}</div>
-        </div>
-        <div class="blk-track"><div class="blk-fill" style="width:${Math.round((b.ramp / RAMP_WEEKS) * 100)}%"></div></div>
-        <div class="blk-pre-note">${b.ramp === 1 ? 'Two' : 'Three'} rounds of
-        each piece instead of four, with a rest minute between. No scored
-        finishers yet: rehab days are the holds and the core cap. Week 1 begins
-        Monday ${start.getDate()} ${SHORT_MONTHS[start.getMonth()]} with the full session and the
-        baseline tests.</div>
-      </div>`;
-    return;
-  }
   if (b.week == null) {
     // Not started yet — say so, and say plainly that nothing is being missed.
     const start = new Date(blockStartISO());
@@ -1880,7 +1854,7 @@ function renderBlockBanner() {
     el.innerHTML = `
       <div class="blk blk-pre">
         <div class="blk-top">
-          <div class="blk-name">BLOCK 01 · STARTS MONDAY</div>
+          <div class="blk-name">WEEK 1 STARTS MONDAY</div>
           <div class="blk-phase">${days === 0 ? 'TODAY' : `IN ${days} DAY${days === 1 ? '' : 'S'}`}</div>
         </div>
         <div class="blk-pre-note">Until then, train whatever you feel like — the
@@ -1915,8 +1889,8 @@ function renderBlockBanner() {
       <div class="blk-restart">
         <button class="blk-restart-open" type="button" aria-expanded="false">${
           gap.level === 'restart'
-            ? `${esc(gap.headline)} — restart with a ramp-up`
-            : 'Time off? Restart with a ramp-up'
+            ? `${esc(gap.headline)} — restart the block`
+            : 'Time off? Restart the block'
         }</button>
         ${deloadActive() ? '' : '<button class="blk-restart-open blk-deload-on" type="button">Run-down? Deload this week</button>'}
       </div>
@@ -1943,8 +1917,8 @@ function renderBlockBanner() {
       const box = e.currentTarget.parentElement;
       const start = new Date(restartStartISO());
       box.innerHTML = `
-      <div class="blk-pre-note">${RAMP_WEEKS} easy weeks from today, then
-      week 1 on Monday ${start.getDate()} ${SHORT_MONTHS[start.getMonth()]}. Your history, PRs and
+      <div class="blk-pre-note">Full workouts from day one. Week 1 ${start <= new Date() ? 'is this week, from' : 'starts'}
+      Monday ${start.getDate()} ${SHORT_MONTHS[start.getMonth()]}. Your history, PRs and
       weights stay.</div>
       <div class="blk-restart-row">
         <button class="blk-restart-yes" type="button">Restart</button>
@@ -2310,15 +2284,12 @@ document.getElementById('bm-score-skip')?.addEventListener('click', () => {
 // pair 2026-08-16).
 const CAL_PINNED = new Set(['daily', 'sunday', 'wod']);
 
-// ROTATIONS READ blockNow().rotWeek, not the block week: inside a RAMP (a
-// restarted block's first weeks) the block week is null but the rotation
-// keeps moving — ramp weeks serve the week-11/12 columns, so week 1 is fresh.
 const rehabVariantIdx = (sessionId) => {
   if (sessionId?.startsWith('d40')) {
     // blockNow() goes through blockStartISO(), not the raw key — it's what
     // lazily seeds the block, so reading the key directly can return null on
     // a first-run path and silently serve the week-1 variants forever.
-    const w = blockNow().rotWeek;
+    const w = blockNow().week;
     return w == null ? 0 : w - 1;
   }
   // 'daily' is CALENDAR-PINNED like the lift rotation (2026-08-11): the k-th
@@ -2328,7 +2299,7 @@ const rehabVariantIdx = (sessionId) => {
   // rotating distillate slot rides the same index (8-deep pool → each
   // supporting movement ~once per two weeks).
   if (sessionId === 'daily') {
-    const w = blockNow().rotWeek;
+    const w = blockNow().week;
     const day = new Date().getDay();
     // rehab days in week order (Mon-start): Tue → Sat (Thursday, slot 1,
     // is a rest day since 2026-11-10). An OFF-day resolves to the NEXT rehab
@@ -2346,7 +2317,7 @@ const rehabVariantIdx = (sessionId) => {
   // sheet from what the app serves.
   // Night Back (2026-12-02) too: its side-hip move steps by phase
   if (sessionId === 'sunday' || sessionId === 'wod' || sessionId === 'night') {
-    const w = blockNow().rotWeek;
+    const w = blockNow().week;
     return w == null ? 0 : w - 1;
   }
   // Other rehab sessions — per completed run. Salvaged partial runs
@@ -2419,18 +2390,17 @@ function upcomingMondayISO(from = new Date()) {
 // says nothing about whether the BLOCK began.
 const BLOCK_SEED_V2_KEY = 'kilos-block-seed-v2';
 
-// A RESTART (2026-09-21) is a synced record, { start, setAt, ramp }. Only a
+// A RESTART (2026-09-21) is a synced record, { start, setAt }. Only a
 // restart ever writes it, and once it exists it outranks the per-device seed
 // below on every device (supabase.js merges it last-writer-wins).
 const BLOCK_SYNC_KEY = 'kilos-block';
 
-/** Start the block over: RAMP_WEEKS easy weeks from today, then week 1. */
+/** Start the block over at week 1, full sessions from day one. */
 function restartBlock() {
   const start = restartStartISO();
   set(BLOCK_SYNC_KEY, {
     start,
     setAt: new Date().toISOString(),
-    ramp: RAMP_WEEKS,
   });
   // the device-local key follows, so a sign-out (which clears synced keys)
   // still leaves this device on the restarted block
@@ -2441,8 +2411,8 @@ function restartBlock() {
 }
 
 function blockStartISO() {
-  const restart = get(BLOCK_SYNC_KEY);
-  if (restart?.start) return restart.start;
+  const restarted = effectiveStart(get(BLOCK_SYNC_KEY));
+  if (restarted) return restarted;
   let v = get(BLOCK_START_KEY);
   if (!get(BLOCK_SEED_V2_KEY)) {
     set(BLOCK_SEED_V2_KEY, true);
@@ -2598,25 +2568,19 @@ function lastAnchorRIR(sessionId, exId) {
   return null;
 }
 
-const blockRampLen = () => get(BLOCK_SYNC_KEY)?.ramp || 0;
-
 // WHAT THE GAP SINCE THE LAST SESSION MEANS FOR TODAY (2026-09-23, his ask:
 // "if I haven't worked out in days, what should I do?"). One read of history,
-// used by the preview (which dose to lead with), the player (whether the
-// anchor eases) and the banner (whether a restart is the honest answer).
+// used by the preview (its note), the player (whether loads hold) and the banner (whether a restart is the honest answer).
 const comebackNow = () =>
   comebackAdvice(daysSince(lastSessionDate(get('workoutHistory') || [])));
-const blockNow = () => blockState(blockStartISO(), new Date(), blockRampLen());
+const blockNow = () => blockState(blockStartISO());
 // Apply the week's phase (volume step) AND its piece formats to a session.
 // Safe on anything — returns the session untouched when neither applies.
 // Order matters: phase first (it can add a member), then format (which may
 // need to compute per-round reps for every member, including the new one).
-// A RAMP week replaces the formats: plain EMOM, fewer rounds, the rest minute
-// back, no scored finisher (block.js applyRamp).
 const phased = (s) => {
   if (!s) return s;
   const b = blockNow();
-  if (b.ramp) return applyRamp(applyPhase(s, b.phase), b.ramp);
   return earnedLadders(
     applyFormats(applyPhase(s, b.phase), b.weekInBlock),
     b.weekInBlock,
@@ -2670,7 +2634,15 @@ function earnedLadders(session, week) {
     }
     return null;
   };
+  // the fast minutes (`openNote`) never hide what the ladder has to say: its
+  // note leads on those minutes too (2026-12-26)
   const gate = (m, b) => {
+    const g = rung(m, b);
+    return g?.openNote && g.note !== m.note
+      ? { ...g, openNote: `${g.note} ${g.openNote}` }
+      : g;
+  };
+  const rung = (m, b) => {
     if (!m?.weekReps && !m?.ladderCap) return m;
     const name = GUIDED_EXERCISES[m.ex]?.name;
     const done = name && lastOnThisDay(name, b?.cluster ? CLUSTER_MIN_LOGS : 1);
@@ -2730,8 +2702,8 @@ function earnedLadders(session, week) {
     if (weakest >= cap && m.ladderNext) {
       return { ...m, reps: String(cap), note: m.ladderNext };
     }
-    const rung = Math.min(cap, weakest + 1);
-    return String(rung) === String(m.reps) ? m : { ...m, reps: String(rung) };
+    const next = Math.min(cap, weakest + 1);
+    return String(next) === String(m.reps) ? m : { ...m, reps: String(next) };
   };
   const shape = (b) =>
     b?.members?.some((m) => m.weekReps || m.ladderCap)
@@ -2764,7 +2736,8 @@ let rhVariant = 0; // which rotation built rhQueue — persisted, so rebuilds ma
 let rhPhase = 1; // which block phase built rhQueue — persisted for the same reason
 let rhDose = null; // 'short' when this run is the bad-night version
 let rhNoFolds = false; // the morning rule: this run skips the held folds
-let rhEaseLoad = false; // a week+ away: the anchor target steps back, not up
+let rhEaseLoad = false; // amber or deload: the anchor target steps back, not up
+let rhHoldLoad = false; // a week+ away: last weights, no increase
 // A benchmark's time score must measure the WORK. rhStartedAt is when the
 // player opened, which includes the 10s prep and however long the notes were
 // read for; and a crash-restore the next morning would otherwise score ~12h.
@@ -4453,12 +4426,10 @@ function rhRenderStep() {
             // that shows a target would suggest +2.5 every exposure, up to
             // three times a week on the rotating slots. The anchor comes
             // round ~monthly per variant, where +2.5 per exposure is sane.
-            // A RAMP week eases in instead: ~10% under the last weight, and
-            // the label says RAMP so the step back reads as the plan, not a
-            // bug (rampWeight in progression.js).
-            // a ramp week and a week away are the same problem: the last
-            // weight was set by a fitter, fresher version of today
-            const easing = !!rhSession?.ramp || rhEaseLoad;
+            // An amber or deload day eases instead: ~10% under the last weight,
+            // and the label says EASE so the step back reads as the plan, not
+            // a bug (easedWeight in progression.js).
+            const easing = rhEaseLoad;
             // THE LOAD GATE (2026-10-10, physio QA; split in round 3): a
             // spine-loaded lift goes up only on a Good morning whose last
             // session's next morning was fine too (SPINE_LIFTS); anything
@@ -4486,7 +4457,7 @@ function rhRenderStep() {
             const spineOK = SPINE_LIFTS.has(step.exId)
               ? level === 'green' && morningAfterOK(lastLogs.date, step.exId)
               : level !== 'amber' && level !== 'red';
-            const hold = !spineOK || !anchorOK || !rdlOK;
+            const hold = rhHoldLoad || !spineOK || !anchorOK || !rdlOK;
             // superset sets earn one too (2026-10-09) — their reps are
             // confirmed at log time, so "every set hit the number" is real
             const repsFirst =
@@ -4518,7 +4489,7 @@ function rhRenderStep() {
               !step.anchor && !step.build
                 ? null
                 : easing
-                  ? { weight: rampWeight(lastLogs), reps: null }
+                  ? { weight: easedWeight(lastLogs), reps: null }
                   : repsFirst
                     ? suggestRepsFirst(lastLogs, step.reps)
                     : {
@@ -4885,8 +4856,8 @@ function openRehabPlayer(session, saved = null, variantOverride = null) {
   rhNoFolds = saved?.noFolds ?? !!session.noFolds;
   // read once per run: finishing the session would otherwise reset the gap
   // to zero mid-workout and quietly raise the target on the next anchor set
-  rhEaseLoad =
-    comebackNow().easeLoad || hasDose(rhDose, 'amber') || deloadActive();
+  rhEaseLoad = hasDose(rhDose, 'amber') || deloadActive();
+  rhHoldLoad = comebackNow().holdLoad;
   rhFirstWorkAt = saved?.firstWorkAt ?? null;
   // the app was shut between savedAt and now — that gap was not training
   rhAwayMs =
@@ -5102,7 +5073,6 @@ function rhFinish({ early = false } = {}) {
       ...(hasDose(rhDose, 'amber') ? { amber: true } : {}),
       // a lighter-than-normal day — never the yardstick for a stall
       ...(hasDose(rhDose, 'tired') ? { tired: true } : {}),
-      ...(session?.ramp ? { ramp: true } : {}),
       // ended on purpose before the queue ran out (2026-09-27) — the logged
       // sets are real, the history line just says it stopped short
       ...(early ? { endedEarly: true } : {}),
@@ -5167,7 +5137,6 @@ function rhFinish({ early = false } = {}) {
       ...(hasDose(rhDose, 'amber') ? { amber: true } : {}),
       // a lighter-than-normal day — never the yardstick for a stall
       ...(hasDose(rhDose, 'tired') ? { tired: true } : {}),
-      ...(session?.ramp ? { ramp: true } : {}),
       // ended on purpose before the queue ran out (2026-09-27) — the logged
       // sets are real, the history line just says it stopped short
       ...(early ? { endedEarly: true } : {}),
@@ -5436,19 +5405,14 @@ const WEEK_MARKS_KEY = 'kilos-week-marks';
 // on every render would be wasted work on a page that opens between sets.
 let calOpenWeek = null;
 
-// `ramp` (1..RAMP_WEEKS) plans a RAMP row: week is then 0 or below, the
-// session is ramp-scaled instead of formatted, and the rotation reads the
-// same rotationWeek() the live day does.
-function calDayPlan(sessionId, week, isRehab = false, ramp = null) {
-  const ph = phaseOf(Math.max(week, 1));
+function calDayPlan(sessionId, week, isRehab = false) {
+  const ph = phaseOf(week);
   const base = isRehab
     ? getRehabSession(sessionId)
     : getProgramSession(sessionId);
   if (!base) return null;
-  const s = ramp
-    ? applyRamp(applyPhase(base, ph), ramp)
-    : applyFormats(applyPhase(base, ph), week);
-  const v = sessionVariantCount(s) > 1 ? rotationWeek(week) - 1 : 0;
+  const s = applyFormats(applyPhase(base, ph), week);
+  const v = sessionVariantCount(s) > 1 ? week - 1 : 0;
   const rows = sessionOverview(s, phaseSwaps(ph), v);
   // No finisher any more (2026-08-10) — the last round of every piece carries
   // the empty-the-tank note instead of a second clock, so a piece row is just
@@ -5481,18 +5445,7 @@ function renderBlockCalendar() {
   const el = document.getElementById('block-calendar');
   if (!el) return;
   const startISO = blockStartISO();
-  const blk = blockNow();
-  // A restarted block lists its RAMP weeks above week 1: from the week of
-  // the restart to the week before the block (usually two rows, three after
-  // a Fri–Sun restart). They stay listed once done, ticks and all.
-  const restart = get(BLOCK_SYNC_KEY);
-  const rampLen = blockRampLen();
-  const firstW = rampLen
-    ? Math.min(1, rawWeek(startISO, new Date(restart.setAt)) ?? 1)
-    : 1;
-  const nowWeek = blk.ramp
-    ? rawWeek(startISO)
-    : Math.min(currentWeek(startISO) ?? 1, BLOCK_WEEKS);
+  const nowWeek = Math.min(currentWeek(startISO) ?? 1, BLOCK_WEEKS);
   if (calOpenWeek == null) calOpenWeek = nowWeek;
 
   const hist = get('workoutHistory') || [];
@@ -5502,9 +5455,7 @@ function renderBlockCalendar() {
   const todayK = dateKey(new Date());
 
   const weeks = [];
-  for (let w = firstW; w <= BLOCK_WEEKS; w++) {
-    const ramp =
-      w < 1 ? rampWeek(startISO, rampLen, weekStart(startISO, w)) : null;
+  for (let w = 1; w <= BLOCK_WEEKS; w++) {
     const monday = weekStart(startISO, w);
     const tests = testsForWeek(w)
       .map((id) => getBenchmark(id)?.name)
@@ -5521,9 +5472,6 @@ function renderBlockCalendar() {
       w === 9
         ? '<span class="cal-flag cal-flag-dim">PHASE 3 — Monday pull-ups earn the pack</span>'
         : '',
-      ramp
-        ? `<span class="cal-flag cal-flag-dim">RAMP — ${ramp === 1 ? 'two' : 'three'} rounds a piece, rest minute back, no finishers</span>`
-        : '',
     ].join('');
 
     let body = '';
@@ -5535,7 +5483,7 @@ function renderBlockCalendar() {
         const k = dateKey(d);
         const lift = WEEK_PLAN[offset].find((i) => i.type === 'lift');
         const plans = lift
-          ? [calDayPlan(lift.session, w, false, ramp)]
+          ? [calDayPlan(lift.session, w)]
           : WEEK_PLAN[offset]
               .filter((i) => i.type === 'rehab' && i.session)
               // required first (Sunday's 'sunday' rest session leads its
@@ -5546,7 +5494,7 @@ function renderBlockCalendar() {
                   (OPTIONAL_SESSIONS.has(b.session) ? 1 : 0),
               )
               .map((i) => ({
-                ...calDayPlan(i.session, w, true, ramp),
+                ...calDayPlan(i.session, w, true),
                 optional: OPTIONAL_SESSIONS.has(i.session),
               }));
         // The Back & Hips day only runs on the days that carry it —
@@ -5559,20 +5507,14 @@ function renderBlockCalendar() {
         // label and minutes — the finisher variety was invisible exactly
         // where he'd look for it. Same math as rehabVariantIdx.
         const rehabSlot = { 2: 0, 4: 1, 6: 2, 0: 3 }[offset] ?? 0;
-        const rehabV = hasRehab ? (rotationWeek(w) - 1) * 4 + rehabSlot : 0;
-        // a ramp row's daily has no finisher (applyRamp), so it has no
-        // finisher name either — the day is the holds and the core cap
-        const daily = ramp
-          ? applyRamp(getRehabSession('daily'), ramp)
-          : getRehabSession('daily');
+        const rehabV = hasRehab ? (w - 1) * 4 + rehabSlot : 0;
+        const daily = getRehabSession('daily');
         // by POSITION, not mode: the finisher is the second-to-last block
         // (the core cap closes the day) — mode-matching missed the scored
         // EMOMs (The Arm Farm, the death-by ladders, The Porter)
         const rehabFinisher =
-          hasRehab && !ramp ? sessionBlocks(daily, rehabV).at(-2)?.name : null;
-        const rehabTitle = ramp
-          ? 'Back & Hips'
-          : `Back & Hips + ${rehabFinisher || 'Finisher'}`;
+          hasRehab ? sessionBlocks(daily, rehabV).at(-2)?.name : null;
+        const rehabTitle = `Back & Hips + ${rehabFinisher || 'Finisher'}`;
         const rehabMins = hasRehab
           ? Math.round(estimateSessionSecs(daily, rehabV) / 60)
           : 0;
@@ -5651,8 +5593,8 @@ function renderBlockCalendar() {
     weeks.push(`
       <div class="cal-week${open ? ' open' : ''}${w === nowWeek ? ' cal-now' : ''}">
         <button class="cal-week-head" data-cal-week="${w}" aria-expanded="${open}">
-          <span class="cal-wk">${ramp ? `RAMP ${ramp}` : `WK ${w}`}</span>
-          <span class="cal-phase">${ramp ? 'EASE IN' : PHASE_NAMES[phaseOf(w)]}</span>
+          <span class="cal-wk">WK ${w}</span>
+          <span class="cal-phase">${PHASE_NAMES[phaseOf(w)]}</span>
           <span class="cal-dates">${monday.getDate()} ${SHORT_MONTHS[monday.getMonth()]}</span>
           <span class="cal-caret">${open ? '−' : '+'}</span>
         </button>
@@ -5985,15 +5927,12 @@ function openSessionPreview(
   _spOrigin = originEl;
   _spHeader = headerLabel;
   _spVariant = variantOverride ?? rehabVariantIdx(session.id);
-  // THE GAP DECIDES WHAT TO LEAD WITH (2026-09-23). Normally the full day:
-  // a short day is a decision made today, never a setting that persists into
-  // a day he feels fine. But after three days off the app should not make
-  // him work out what to do — it leads with SHORT and says why, one tap from
-  // the full day if he disagrees.
+  // THE FULL DAY ALWAYS LEADS (2026-12-26, his call), whatever the gap: a
+  // short day is a decision he makes today, one tap away.
   _spComeback = comebackNow();
   _spLead = lead;
   // a deload week leads every session with the short day
-  _spShort = lead && (_spComeback.dose === 'short' || deloadActive());
+  _spShort = lead && deloadActive();
   spRender(originEl);
 }
 
@@ -6178,8 +6117,7 @@ function spRenderDose(spVariant) {
   }
   // The promise, in his words: it still counts. A short day logs as the day
   // it is — same session, same tick on the calendar, streak intact. After a
-  // gap the note explains the RECOMMENDATION instead — the number of days is
-  // the reason, and saying it out loud is the whole feature.
+  // gap the note says how long it was and what that means for the weights.
   const gap = _spComeback;
   document.getElementById('sp-dose-note').textContent =
     gap && gap.level !== 'none'
@@ -6518,7 +6456,7 @@ function renderRehabPage() {
     resumeSlot.innerHTML = '';
   }
 
-  // phased() on rehab sessions too: a RAMP week reshapes the daily (no
+  // phased() on rehab sessions too: the phase steps the daily (no
   // finisher), and the card, the preview and the crash-restore fingerprint
   // must all see the same session or a refresh salvages the run
   document.getElementById('rehab-session-list').innerHTML = REHAB_SESSIONS.map(

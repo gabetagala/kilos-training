@@ -67,19 +67,19 @@ test('two days off: nothing to make up, and the full day is still the plan', asy
   await expect(page.locator('#sp-dose-note')).toContainText('today is today');
 });
 
-test('four days off: the today card leads with the short version and says why', async ({
+test('four days off: the full workout still leads, and Short is one tap away', async ({
   page,
 }) => {
   await withGap(page, 4);
   await expect(page.locator('#day-summary')).toContainText('4 days off');
-  await expect(page.locator('#day-summary')).toContainText('short version');
+  await expect(page.locator('#day-summary')).toContainText('as written');
   await openProgram(page);
   await page.locator('#rh-today-btn').click();
-  await expect(page.locator('#sp-dose-short')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#sp-dose-note')).toContainText('4 days off');
-  // it leads, it never locks — the full day is one tap away
-  await page.locator('#sp-dose-full').click();
   await expect(page.locator('#sp-dose-full')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#sp-dose-note')).toContainText('4 days off. Full workout');
+  // tapering is his to choose (2026-12-26)
+  await page.locator('#sp-dose-short').click();
+  await expect(page.locator('#sp-dose-short')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('browsing a session still shows the program, with the advice alongside', async ({
@@ -96,7 +96,7 @@ test('browsing a session still shows the program, with the advice alongside', as
   await expect(page.locator('#sp-dose-note')).toContainText('4 days off');
 });
 
-test('nine days off: the anchor target steps back instead of up', async ({
+test('nine days off: the anchor holds last weight, no cut and no increase', async ({
   page,
 }) => {
   await withGap(page, 9);
@@ -112,14 +112,14 @@ test('nine days off: the anchor target steps back instead of up', async ({
     ctx = (await page.locator('#rp-context').textContent()) || '';
     const meta = (await page.locator('#rp-meta').textContent()) || '';
     seen.push(`${meta}>>${ctx}`);
-    if (/EASE/.test(ctx)) break;
+    if (/HOLD/.test(ctx)) break;
     await page.locator('#rp-skip').click();
     await page.waitForTimeout(60);
   }
   console.log('ANCHOR STEPS:', seen.join(' | ').slice(0, 500));
   expect(ctx).toContain('LAST 60');
-  // ~10% off 60, snapped to a loadable 2.5 — and never the usual +2.5
-  expect(ctx).toContain('EASE 55');
+  // the last weight: not eased, and never the usual +2.5
+  expect(ctx).toContain('HOLD 60');
   expect(ctx).not.toContain('TARGET');
 });
 
@@ -133,5 +133,5 @@ test('three weeks off: the banner names the gap and offers the restart', async (
   await expect(restart).toContainText('21 days off');
   await restart.click();
   await page.locator('.blk-restart-yes').click();
-  await expect(page.locator('.blk-name')).toHaveText('RAMP-UP · WK 1/2');
+  await expect(page.locator('.blk-name')).toHaveText(/WK 1\/12|STARTS MONDAY/);
 });

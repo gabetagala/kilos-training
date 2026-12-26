@@ -38,7 +38,7 @@ const SYNC_KEYS = [
   'customWorkouts',
   'userProfile',
   'kilos-checkins',
-  // The block restart record { start, setAt, ramp } (2026-09-21). The start
+  // The block restart record { start, setAt } (2026-09-21). The start
   // date used to live only on the device that seeded it, so a restart on the
   // phone left the laptop in week 7 and each device built a different queue
   // for the same day. Merged last-writer-wins by setAt (newerBlock).

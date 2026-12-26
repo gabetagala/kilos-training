@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   comebackAdvice,
   daysSince,
-  GAP_EASE,
-  GAP_EASE_LOAD,
+  GAP_HOLD,
+  GAP_NOTE,
   GAP_RESTART,
   lastSessionDate,
 } from '../../src/workout/comeback.js';
@@ -30,38 +30,37 @@ describe('daysSince', () => {
 describe('comebackAdvice', () => {
   it('says nothing at all for a normal week', () => {
     for (const d of [null, 0, 1]) {
-      expect(comebackAdvice(d)).toMatchObject({ level: 'none', dose: null, easeLoad: false });
+      expect(comebackAdvice(d)).toMatchObject({ level: 'none', holdLoad: false });
     }
   });
 
   it('never prescribes making up a missed session', () => {
     const a = comebackAdvice(2);
     expect(a.level).toBe('carry-on');
-    expect(a.dose).toBe(null); // the full day, as written
     expect(a.note).toMatch(/nothing to make up/i);
   });
 
-  it('leads with the short day from three days off, weights unchanged', () => {
-    const a = comebackAdvice(GAP_EASE);
-    expect(a).toMatchObject({ level: 'ease', dose: 'short', easeLoad: false });
-    expect(comebackAdvice(6).level).toBe('ease');
+  // 2026-12-26, his call: the full workout always leads; tapering is his
+  it('never asks for less than the full workout, whatever the gap', () => {
+    for (let d = 0; d <= 60; d++) expect(comebackAdvice(d)).not.toHaveProperty('dose');
+    expect(comebackAdvice(GAP_NOTE)).toMatchObject({ level: 'back', holdLoad: false });
+    expect(comebackAdvice(6).level).toBe('back');
   });
 
-  it('eases the load too from a week off', () => {
-    const a = comebackAdvice(GAP_EASE_LOAD);
-    expect(a).toMatchObject({ level: 'ease-load', dose: 'short', easeLoad: true });
-    expect(comebackAdvice(13).level).toBe('ease-load');
+  it('holds the loads — no increase — from a week off', () => {
+    expect(comebackAdvice(GAP_HOLD)).toMatchObject({ level: 'hold', holdLoad: true });
+    expect(comebackAdvice(13).level).toBe('hold');
   });
 
   it('points at a restart from a fortnight off', () => {
     const a = comebackAdvice(GAP_RESTART);
-    expect(a).toMatchObject({ level: 'restart', dose: 'short', easeLoad: true });
+    expect(a).toMatchObject({ level: 'restart', holdLoad: true });
     expect(a.note).toMatch(/restart/i);
     expect(comebackAdvice(90).level).toBe('restart');
   });
 
   it('escalates monotonically — more days off is never lighter advice', () => {
-    const rank = { none: 0, 'carry-on': 1, ease: 2, 'ease-load': 3, restart: 4 };
+    const rank = { none: 0, 'carry-on': 1, back: 2, hold: 3, restart: 4 };
     let last = 0;
     for (let d = 0; d <= 40; d++) {
       const r = rank[comebackAdvice(d).level];

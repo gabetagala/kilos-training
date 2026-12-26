@@ -212,6 +212,8 @@ export function createStepEngine(exercises = {}) {
   const MOVEMENT_FIELDS = [
     'note',
     'lastRoundNote',
+    'openNote',
+    'openRounds',
     'warmupNote',
     'warmupReps',
     'logWeight',
@@ -512,9 +514,12 @@ export function createStepEngine(exercises = {}) {
               // a per-round warm-up script (the sprint drills, then strides)
               cueNote: warm
                 ? r.warmupNotes?.[round - 1] || r.warmupNote || r.note
-                : round === block.rounds
-                  ? r.lastRoundNote || r.note
-                  : r.note,
+                : r.openNote &&
+                    round - (block.warmupRounds || 0) <= (r.openRounds || 1)
+                  ? r.openNote
+                  : round === block.rounds
+                    ? r.lastRoundNote || r.note
+                    : r.note,
               countsAsSet: warm ? false : r.countsAsSet !== false,
               // a cluster minute is half a hard set (2026-11-16): small sets
               // far from failure — the volume audit credits it that way

@@ -4,7 +4,6 @@ import {
   applyAmber,
   applyFormats,
   applyPhase,
-  applyRamp,
   applyShort,
   applyTired,
   applyUnchecked,
@@ -295,8 +294,6 @@ for (const sc of SCENARIOS) {
     const shaped = [
       applyFormats(applyPhase(base, st.phase), b.weekInBlock),
       applyPhase(base, st.phase),
-      applyRamp(applyPhase(base, st.phase), 1),
-      applyRamp(applyPhase(base, st.phase), 2),
       applyShort(applyPhase(base, st.phase)),
     ];
     // …and whatever dose the run carries, its parts re-applied in the

@@ -1411,6 +1411,10 @@ PROGRAM_DEMOS['chin-up'] = PROGRAM_DEMOS['pull-up'];
 PROGRAM_DEMOS['db-reverse-lunge'] = PROGRAM_DEMOS['rfe-split-squat'];
 PROGRAM_DEMOS['lateral-shuffle'] = PROGRAM_DEMOS['high-knees'];
 PROGRAM_DEMOS['chest-supported-row'] = PROGRAM_DEMOS['cable-row-1arm'];
+// the athletic swaps (2026-12-26)
+PROGRAM_DEMOS['single-leg-box-squat'] = PROGRAM_DEMOS['box-squat'];
+PROGRAM_DEMOS['pike-pushup'] = PROGRAM_DEMOS['push-up'];
+PROGRAM_DEMOS['archer-pushup'] = PROGRAM_DEMOS['push-up'];
 // rings (2026-10-09) — rig fallbacks until their art is generated
 PROGRAM_DEMOS['ring-dip'] = PROGRAM_DEMOS['diamond-pushup'];
 PROGRAM_DEMOS['ring-row'] = PROGRAM_DEMOS['cable-row-1arm'];
