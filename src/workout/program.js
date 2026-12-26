@@ -1160,10 +1160,11 @@ const PULL_APART_WARM = WARM(
 // where the high knees or jacks were — warm wrists, shoulders and trunk, and
 // crawling every week instead of one Saturday in four. After the cat-camel, so
 // the back moves before it braces. Every version keeps its day's prep.
+// ON THE SPOT (his note, same day: not much space to move) — a mat is enough.
 const CRAWL_WARM = WARM(
   'bear-crawl',
   40,
-  'Slow and quiet — knees an inch up, hips level. Forward a few steps, then back.',
+  'On the spot, no travelling. Knees an inch up, hips level — lift opposite hand and foot an inch, set them down, switch.',
 );
 const withCrawl = (w) => ({
   ...w,
